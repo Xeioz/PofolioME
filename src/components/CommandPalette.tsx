@@ -194,10 +194,21 @@ export function CommandPalette({
         },
       },
       {
-        id: "cam-corkboard",
-        label: "Focus 3D Camera on Corkboard & Trophy",
+        id: "cam-gallery",
+        label: "Focus 3D Camera on Flagship Project Gallery Wall",
         category: "3D Studio",
-        icon: <Home className="h-4 w-4 text-[#F8BE43]" />,
+        icon: <FolderGit2 className="h-4 w-4 text-[#14452F]" />,
+        action: () => {
+          onSetCameraPreset("gallery");
+          document.getElementById("home")?.scrollIntoView({ behavior: "smooth" });
+          onClose();
+        },
+      },
+      {
+        id: "cam-corkboard",
+        label: "Focus 3D Camera on Guestbook Pinboard",
+        category: "3D Studio",
+        icon: <Home className="h-4 w-4 text-[#5A7A9A]" />,
         action: () => {
           onSetCameraPreset("corkboard");
           document.getElementById("home")?.scrollIntoView({ behavior: "smooth" });

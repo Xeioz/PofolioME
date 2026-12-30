@@ -31,7 +31,7 @@ export function ResumePreviewModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="fixed inset-0 z-[90] flex items-center justify-center bg-[#0F1420]/70 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[90] flex items-center justify-center overscroll-contain bg-[#0F1420]/70 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-labelledby="resume-modal-title"
@@ -86,9 +86,9 @@ export function ResumePreviewModal({
                   type="button"
                   onClick={onClose}
                   aria-label="Close resume preview"
-                  className="clay-surface flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-[var(--studio-ink)] transition hover:scale-105"
+                  className="clay-surface flex h-9 w-9 cursor-pointer items-center justify-center text-[var(--studio-ink)] transition-colors hover:bg-[var(--accent-gold)] hover:text-[#161614]"
                 >
-                  <X className="h-4 w-4" />
+                  <X className="h-3.5 w-3.5" />
                 </button>
               </div>
             </div>

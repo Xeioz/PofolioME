@@ -55,16 +55,21 @@ export function ProjectDetailModal({
             exit={{ opacity: 0, scale: 0.94, y: 12 }}
             transition={{ type: "spring", stiffness: 320, damping: 26 }}
             onClick={(e) => e.stopPropagation()}
-            className="clay-surface-lg relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[2rem] p-5 sm:p-8"
+            className="clay-surface-lg relative max-h-[90vh] w-full max-w-2xl overflow-y-auto overscroll-contain p-5 sm:p-7"
           >
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close project details"
-              className="clay-surface absolute top-4 right-4 z-20 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-[var(--studio-ink)] transition hover:scale-105 sm:top-5 sm:right-5"
-            >
-              <X className="h-4 w-4" />
-            </button>
+            <div className="mb-3 flex items-center justify-between gap-3 border-b border-[var(--studio-border)] pb-2.5">
+              <span className="arch-eyebrow">
+                CASE STUDY // {project.iconLabel} · {project.year}
+              </span>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close project details"
+                className="clay-surface flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center text-[var(--studio-ink)] transition-colors hover:bg-[var(--accent-gold)] hover:text-[#161614]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
 
             <div className="mb-5">
               <ProjectMockupPreview
@@ -75,20 +80,20 @@ export function ProjectDetailModal({
               />
             </div>
 
-            <div className="flex items-center gap-4 pr-10">
+            <div className="flex items-center gap-4">
               <div
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl font-display text-base font-black text-white shadow-lg sm:h-14 sm:w-14 sm:text-lg"
+                className="flex h-12 w-12 shrink-0 items-center justify-center border border-[#161614] font-display text-lg font-black text-[#F0DA63] sm:h-14 sm:w-14 sm:text-xl"
                 style={{ backgroundColor: project.accent }}
               >
                 {project.iconLabel}
               </div>
               <div>
-                <span className="text-xs font-extrabold tracking-[0.14em] text-[#F58216] uppercase">
-                  {project.year} · Featured Build
+                <span className="arch-eyebrow">
+                  {project.year} · Flagship Build
                 </span>
                 <h3
                   id="project-modal-title"
-                  className="font-display text-xl font-black text-[var(--studio-ink)] sm:text-3xl"
+                  className="font-display text-2xl font-bold text-[var(--studio-ink)] sm:text-3xl"
                 >
                   {project.title}
                 </h3>

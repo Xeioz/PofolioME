@@ -35,7 +35,6 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion, type Variants } from "framer-motion";
 import { Navbar } from "./components/Navbar";
-import { TechTileBadge } from "./components/TechTileBadge";
 import { SceneErrorBoundary } from "./components/SceneErrorBoundary";
 import { CodeInspectorModal } from "./components/CodeInspectorModal";
 import { ProjectDetailModal } from "./components/ProjectDetailModal";
@@ -69,13 +68,13 @@ const DeskStudio3D = lazy(() =>
 
 const PROJECT_FILTERS = [
   "All",
+  "Next.js",
   "React",
   "TypeScript",
-  "Next.js",
+  "Full-Stack",
+  "Offline-First",
   "Three.js",
   "Tailwind CSS",
-  "School Work",
-  "Prototype",
 ];
 
 const INQUIRY_TOPICS = [
@@ -229,9 +228,6 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
-  // Subtle hero mouse parallax for orbiting clay tiles
-  const [heroParallax, setHeroParallax] = useState({ x: 0, y: 0 });
-
   // Contact interactions
   const [copiedField, setCopiedField] = useState<"email" | "phone" | null>(
     null
@@ -261,6 +257,29 @@ export default function App() {
     window.localStorage.setItem("dp-studio-theme", nightMode ? "night" : "day");
   }, [nightMode]);
 
+  // Lock background page scroll whenever any modal/dialog is open
+  const anyModalOpen = Boolean(
+    selectedProject || resumeModalOpen || codeModalOpen || guestbookOpen || commandOpen
+  );
+  useEffect(() => {
+    if (!anyModalOpen) return;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevBodyPaddingRight = document.body.style.paddingRight;
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+    if (scrollbarWidth > 0) {
+      document.body.style.paddingRight = `${scrollbarWidth}px`;
+    }
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+      document.body.style.paddingRight = prevBodyPaddingRight;
+    };
+  }, [anyModalOpen]);
+
   useEffect(() => {
     return () => {
       soundEngine.stopLoFi();
@@ -270,27 +289,39 @@ export default function App() {
     };
   }, []);
 
-  // Scroll-spy for Navbar active pill
+  // Deterministic scroll-position spy for Navbar active state
   useEffect(() => {
-    const ids = ["home", "about", "projects", "contact"];
-    const elements = ids
-      .map((id) => document.getElementById(id))
-      .filter(Boolean) as HTMLElement[];
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible[0]?.target.id) {
-          setActiveSection(visible[0].target.id);
+    const ids = ["home", "about", "projects", "contact"] as const;
+    const syncActive = () => {
+      if (window.scrollY < 120) {
+        setActiveSection("home");
+        return;
+      }
+      const nearBottom =
+        window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 48;
+      if (nearBottom) {
+        setActiveSection("contact");
+        return;
+      }
+      const probeY = window.scrollY + Math.min(260, window.innerHeight * 0.32);
+      let current: string = "home";
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        if (el && el.offsetTop <= probeY) {
+          current = id;
         }
-      },
-      { rootMargin: "-25% 0px -55% 0px", threshold: [0.1, 0.35, 0.6] }
-    );
+      }
+      setActiveSection(current);
+    };
 
-    elements.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
+    syncActive();
+    window.addEventListener("scroll", syncActive, { passive: true });
+    window.addEventListener("resize", syncActive, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", syncActive);
+      window.removeEventListener("resize", syncActive);
+    };
   }, []);
 
   useEffect(() => {
@@ -417,6 +448,15 @@ export default function App() {
     notify("Jumped to Featured Projects");
   }, [notify]);
 
+  const handleOpenProjectById = useCallback((projectId: string) => {
+    const match = PROJECTS.find((p) => p.id === projectId);
+    if (match) {
+      setSelectedProject(match);
+    } else {
+      document.getElementById("projects")?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, []);
+
   const handleSelectTile = useCallback((tile: TechTile) => {
     soundEngine.playPop(540);
     setActiveTile((prev) => (prev?.id === tile.id ? null : tile));
@@ -516,16 +556,8 @@ export default function App() {
     [selectedProject]
   );
 
-  const tileById = useMemo(
-    () => Object.fromEntries(TECH_TILES.map((t) => [t.id, t])),
-    []
-  );
-
   return (
-    <div
-      id="home"
-      className="relative min-h-screen w-full overflow-x-clip transition-colors"
-    >
+    <div className="relative min-h-screen w-full overflow-x-clip transition-colors">
       {/* Living Blinking Stars & Clay Sparkles Studio Backdrop */}
       <StudioBackdrop nightMode={nightMode} />
 
@@ -545,248 +577,124 @@ export default function App() {
 
         <main className="w-full overflow-x-clip">
           {/* ════════════════════════════════════════════════════════════════
-              HERO SECTION — Wide, Tall, Airy Studio With Big Separation Gap
+              HERO SECTION — Architectural Split Studio + Interactive 3D Atelier
               ════════════════════════════════════════════════════════════════ */}
           <section
-            onMouseMove={(e) => {
-              const rect = e.currentTarget.getBoundingClientRect();
-              const nx = (e.clientX - rect.left) / rect.width - 0.5;
-              const ny = (e.clientY - rect.top) / rect.height - 0.5;
-              setHeroParallax({ x: nx * 10, y: ny * 8 });
-            }}
-            onMouseLeave={() => setHeroParallax({ x: 0, y: 0 })}
-            className="relative mx-auto flex min-h-[calc(100vh-5rem)] max-w-[1720px] items-center px-6 py-12 sm:px-12 lg:px-14 lg:py-16 xl:px-20 xl:py-20"
+            id="home"
+            className="relative mx-auto flex min-h-[calc(100vh-4rem)] max-w-[1600px] scroll-mt-20 items-center px-4 py-8 sm:px-8 lg:px-12 lg:py-12"
           >
-            <div className="flex w-full flex-col items-center justify-between gap-14 lg:flex-row lg:items-center lg:gap-16 xl:gap-24 2xl:gap-32">
-              {/* LEFT COLUMN: Precision-Aligned Orbiting Halo + Heading + Pill + Side-by-Side CTAs */}
-              <div className="relative z-10 w-full shrink-0 lg:w-[465px] xl:w-[490px]">
-                <div className="flex flex-col items-start">
-                  {/* Generous Halo Container Around "Darren / Paul T." + Ribbon (Wide Left & Right Clearance) */}
-                  <div className="relative inline-block pt-22 pr-24 pb-4 pl-22 sm:pt-26 sm:pr-28 sm:pl-26">
-                    {/* Orbiting 3D Clay Language Tiles — Balanced 8-Tile Halo with Generous Clearance */}
-                    <div
-                      className="pointer-events-none absolute inset-0 transition-transform duration-300 ease-out"
-                      style={{
-                        transform: `translate3d(${heroParallax.x}px, ${heroParallax.y}px, 0)`,
-                      }}
-                    >
-                      {/* Top-Left: HTML5 Shield */}
-                      <div className="pointer-events-auto absolute top-3 left-[64px] sm:top-4 sm:left-[78px]">
-                        <TechTileBadge
-                          tile={tileById.html5}
-                          active={activeTile?.id === "html5"}
-                          delay={0.05}
-                          rotateDeg={-6}
-                          onSelect={handleSelectTile}
-                        />
-                      </div>
-
-                      {/* Top-Center: CSS3 Shield */}
-                      <div className="pointer-events-auto absolute top-1 left-[178px] sm:top-2 sm:left-[200px]">
-                        <TechTileBadge
-                          tile={tileById.css3}
-                          active={activeTile?.id === "css3"}
-                          delay={0.12}
-                          rotateDeg={3}
-                          onSelect={handleSelectTile}
-                        />
-                      </div>
-
-                      {/* Top-Right: JavaScript */}
-                      <div className="pointer-events-auto absolute top-1 right-[62px] sm:top-2 sm:right-[74px]">
-                        <TechTileBadge
-                          tile={tileById.js}
-                          active={activeTile?.id === "js"}
-                          delay={0.18}
-                          rotateDeg={7}
-                          onSelect={handleSelectTile}
-                        />
-                      </div>
-
-                      {/* Upper-Right: TypeScript (NEW!) */}
-                      <div className="pointer-events-auto absolute top-[62px] right-1 sm:top-[68px] sm:right-2">
-                        <TechTileBadge
-                          tile={tileById.ts}
-                          active={activeTile?.id === "ts"}
-                          delay={0.24}
-                          rotateDeg={8}
-                          onSelect={handleSelectTile}
-                        />
-                      </div>
-
-                      {/* Mid-Right: PHP */}
-                      <div className="pointer-events-auto absolute top-[134px] -right-1 sm:top-[146px] sm:right-0">
-                        <TechTileBadge
-                          tile={tileById.php}
-                          active={activeTile?.id === "php"}
-                          delay={0.3}
-                          rotateDeg={5}
-                          onSelect={handleSelectTile}
-                        />
-                      </div>
-
-                      {/* Lower-Right: MySQL */}
-                      <div className="pointer-events-auto absolute top-[204px] right-2 sm:top-[222px] sm:right-3">
-                        <TechTileBadge
-                          tile={tileById.mysql}
-                          active={activeTile?.id === "mysql"}
-                          delay={0.36}
-                          rotateDeg={-5}
-                          onSelect={handleSelectTile}
-                        />
-                      </div>
-
-                      {/* Mid-Left: Figma / UI (Spaced cleanly outward from "Darren") */}
-                      <div className="pointer-events-auto absolute top-[94px] left-0 sm:top-[104px] sm:left-1">
-                        <TechTileBadge
-                          tile={tileById.figma}
-                          active={activeTile?.id === "figma"}
-                          delay={0.22}
-                          rotateDeg={-8}
-                          onSelect={handleSelectTile}
-                        />
-                      </div>
-
-                      {/* Lower-Left: React (Spaced cleanly outward from "Paul T.") */}
-                      <div className="pointer-events-auto absolute top-[178px] left-1 sm:top-[194px] sm:left-2">
-                        <TechTileBadge
-                          tile={tileById.react}
-                          active={activeTile?.id === "react"}
-                          delay={0.32}
-                          rotateDeg={-5}
-                          onSelect={handleSelectTile}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Display Heading: Darren / Paul T. */}
-                    <motion.div
-                      initial={{ opacity: 0, y: 22, scale: 0.94 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      transition={{
-                        type: "spring",
-                        stiffness: 240,
-                        damping: 20,
-                      }}
-                    >
-                      <h1 className="font-display text-[3.5rem] leading-[0.96] font-black tracking-[-0.03em] text-[var(--studio-ink)] sm:text-[4.6rem] xl:text-[5rem]">
-                        <span className="block">Darren</span>
-                        <span className="block">Paul T.</span>
-                      </h1>
-
-                      {/* Tilted Cobalt Ribbon: WEB DEVELOPER */}
-                      <div className="mt-3 pl-6 sm:pl-10">
-                        <motion.div
-                          initial={{ opacity: 0, scale: 0.75, rotate: -8 }}
-                          animate={{ opacity: 1, scale: 1, rotate: -3 }}
-                          transition={{
-                            type: "spring",
-                            stiffness: 280,
-                            damping: 16,
-                            delay: 0.16,
-                          }}
-                          whileHover={{ rotate: -1, scale: 1.05 }}
-                          whileTap={{ scale: 0.97 }}
-                          className="clay-ribbon inline-block cursor-default whitespace-nowrap rounded-md px-5 py-2 font-display text-sm font-extrabold tracking-[0.14em] uppercase sm:text-base"
-                        >
-                          {CONTACT_INFO.role}
-                        </motion.div>
-                      </div>
-                    </motion.div>
+            <div className="grid w-full items-center gap-8 lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,470px)_minmax(0,1fr)] xl:gap-12">
+              {/* LEFT COLUMN: Clean Architectural Identity Block */}
+              <div className="relative z-10 min-w-0">
+                <motion.div
+                  initial={{ opacity: 0, y: 18 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.45 }}
+                  className="clay-surface-lg p-6 sm:p-8"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--studio-border)] pb-3">
+                    <span className="arch-eyebrow">01 // Creative Engineering Studio</span>
+                    <span className="inline-flex items-center gap-1.5 border border-[var(--studio-border)] bg-[var(--studio-bg-soft)] px-2 py-0.5 font-mono-code text-[10px] font-bold uppercase">
+                      <PhilippinesFlagSvg />
+                      Antipolo, PH
+                    </span>
                   </div>
 
-                  {/* Location Clay Pill & Primary CTAs Cleanly Aligned Without Crowding Studio */}
-                  <motion.div
-                    initial={{ opacity: 0, y: 18 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{
-                      type: "spring",
-                      stiffness: 230,
-                      damping: 20,
-                      delay: 0.22,
-                    }}
-                    className="mt-7 pl-2 sm:mt-8 sm:pl-4"
-                  >
-                    <div className="clay-surface inline-flex items-center gap-2.5 rounded-full px-4 py-2 text-xs font-bold text-[var(--studio-ink)] sm:text-sm">
-                      <MapPin className="h-4 w-4 shrink-0 text-[#E04F5F]" />
-                      <span>{CONTACT_INFO.location}</span>
-                      <PhilippinesFlagSvg />
+                  <h1 className="font-display mt-5 text-[3.4rem] leading-[0.92] font-extrabold tracking-tight text-[var(--studio-ink)] sm:text-[4.4rem] xl:text-[4.8rem]">
+                    <span className="block">Darren</span>
+                    <span className="block">Paul T.</span>
+                  </h1>
+
+                  <div className="mt-4">
+                    <span className="clay-ribbon inline-block px-3.5 py-1.5 font-mono-code text-[11px] font-bold tracking-[0.16em] uppercase">
+                      {CONTACT_INFO.role}
+                    </span>
+                  </div>
+
+                  <p className="mt-5 text-sm leading-relaxed text-[var(--studio-muted)]">
+                    Building offline-first PWAs, full-stack Next.js commerce &amp; retail operating
+                    systems, and interactive 3D web studios — unified under one architectural design
+                    language.
+                  </p>
+
+                  {/* Primary Action Row */}
+                  <div className="mt-6 flex flex-wrap items-center gap-2">
+                    <a
+                      href={CONTACT_INFO.resumePath}
+                      download="Darren_Paul_T_CV.pdf"
+                      onClick={() => {
+                        soundEngine.playPop(580);
+                        notify("Downloading Darren's CV (PDF)...");
+                      }}
+                      className="clay-btn-gold inline-flex min-h-[44px] items-center justify-center gap-2 px-4 font-mono-code text-[11px] font-bold tracking-[0.1em] uppercase"
+                    >
+                      <span>Download CV</span>
+                      <ArrowDownToLine className="h-4 w-4" />
+                    </a>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundEngine.playPop(560);
+                        setResumeModalOpen(true);
+                      }}
+                      title="Preview CV inline (PDF)"
+                      aria-label="Preview CV inline"
+                      className="clay-surface flex h-[44px] w-[44px] shrink-0 cursor-pointer items-center justify-center text-[var(--studio-ink)] transition-colors hover:bg-[var(--accent-gold)] hover:text-[#161614]"
+                    >
+                      <Eye className="h-4 w-4" />
+                    </button>
+
+                    <a
+                      href="#projects"
+                      onClick={handlePop}
+                      className="clay-btn-orange inline-flex min-h-[44px] items-center justify-center gap-2 px-4 font-mono-code text-[11px] font-bold tracking-[0.1em] uppercase"
+                    >
+                      <span>View Work</span>
+                      <ArrowRight className="h-4 w-4" />
+                    </a>
+                  </div>
+
+                  {/* Architectural Tech Stack Mini-Grid (Clean on Mobile & Desktop!) */}
+                  <div className="mt-6 border-t border-[var(--studio-border)] pt-4">
+                    <p className="font-mono-code text-[10px] font-bold tracking-[0.16em] text-[var(--studio-muted)] uppercase">
+                      Click any tile to inspect stack
+                    </p>
+                    <div className="mt-2.5 grid grid-cols-4 gap-2">
+                      {TECH_TILES.map((tile) => (
+                        <button
+                          key={tile.id}
+                          type="button"
+                          onClick={() => handleSelectTile(tile)}
+                          className={`flex min-h-10 cursor-pointer items-center justify-center border font-mono-code text-[11px] font-bold uppercase transition-colors ${
+                            activeTile?.id === tile.id
+                              ? "border-[#161614] bg-[var(--accent-gold)] text-[#161614]"
+                              : "border-[var(--studio-border)] bg-[var(--studio-bg-soft)] text-[var(--studio-ink)] hover:bg-[var(--accent-gold)] hover:text-[#161614]"
+                          }`}
+                        >
+                          {tile.short}
+                        </button>
+                      ))}
                     </div>
 
-                    {/* Side-by-Side Primary CTA Pair + Inline CV Preview Button */}
-                    <div className="mt-6 flex flex-wrap items-center gap-2.5 sm:flex-nowrap">
-                      <motion.a
-                        whileHover={{ y: -3, scale: 1.03 }}
-                        whileTap={{ scale: 0.96 }}
-                        href={CONTACT_INFO.resumePath}
-                        download="Darren_Paul_T_CV.pdf"
-                        onClick={() => {
-                          soundEngine.playPop(580);
-                          notify("Downloading Darren's CV (PDF)...");
-                        }}
-                        className="clay-btn-gold inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 text-xs font-extrabold tracking-[0.09em] uppercase"
-                      >
-                        <span>DOWNLOAD CV</span>
-                        <ArrowDownToLine className="h-4 w-4" />
-                      </motion.a>
-
-                      <motion.button
-                        whileHover={{ y: -3, scale: 1.06 }}
-                        whileTap={{ scale: 0.94 }}
-                        type="button"
-                        onClick={() => {
-                          soundEngine.playPop(560);
-                          setResumeModalOpen(true);
-                        }}
-                        title="Preview CV inline (PDF)"
-                        aria-label="Preview CV inline"
-                        className="clay-surface flex h-[48px] w-[48px] shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--studio-ink)] transition hover:text-[#F58216]"
-                      >
-                        <Eye className="h-4 w-4" />
-                      </motion.button>
-
-                      <motion.a
-                        whileHover={{ y: -3, scale: 1.03 }}
-                        whileTap={{ scale: 0.96 }}
-                        href="#projects"
-                        onClick={handlePop}
-                        className="clay-btn-outline inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 text-xs font-extrabold tracking-[0.09em] uppercase"
-                      >
-                        <span>VIEW PROJECTS</span>
-                        <ArrowRight className="h-4 w-4" />
-                      </motion.a>
-                    </div>
-
-                    {/* Interactive Skill Popover Card */}
                     <AnimatePresence>
                       {activeTile && (
                         <motion.div
                           key={activeTile.id}
-                          initial={{ opacity: 0, y: 12, scale: 0.94 }}
-                          animate={{ opacity: 1, y: 0, scale: 1 }}
-                          exit={{ opacity: 0, y: 8, scale: 0.94 }}
-                          transition={{
-                            type: "spring",
-                            stiffness: 320,
-                            damping: 22,
-                          }}
-                          className="clay-surface mt-5 max-w-[360px] rounded-3xl p-4"
+                          initial={{ opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: 4 }}
+                          className="mt-3 border border-[var(--studio-border)] bg-[var(--studio-bg-soft)] p-3"
                         >
-                          <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-start justify-between gap-2">
                             <div>
-                              <div className="flex items-center gap-2">
-                                <span
-                                  className="h-2.5 w-2.5 rounded-full"
-                                  style={{ backgroundColor: activeTile.accent }}
-                                />
-                                <span className="font-display text-sm font-black text-[var(--studio-ink)]">
-                                  {activeTile.label}
-                                </span>
-                                <span className="rounded-full bg-[var(--studio-bg-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--studio-muted)] uppercase">
-                                  {activeTile.category}
-                                </span>
-                              </div>
-                              <p className="mt-1.5 text-xs leading-relaxed text-[var(--studio-muted)]">
+                              <span className="font-display text-base font-bold text-[var(--studio-ink)]">
+                                {activeTile.label}
+                              </span>
+                              <span className="ml-2 font-mono-code text-[10px] font-bold text-[var(--accent-slate)] uppercase">
+                                {activeTile.category}
+                              </span>
+                              <p className="mt-1 text-xs leading-relaxed text-[var(--studio-muted)]">
                                 {activeTile.note}
                               </p>
                             </div>
@@ -794,18 +702,16 @@ export default function App() {
                               type="button"
                               onClick={() => setActiveTile(null)}
                               aria-label="Close skill note"
-                              className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--studio-muted)] hover:bg-[var(--studio-bg-soft)]"
+                              className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center border border-[var(--studio-border)]"
                             >
                               <X className="h-3.5 w-3.5" />
                             </button>
                           </div>
-                          <div className="mt-3 flex justify-end">
+                          <div className="mt-2 flex justify-end">
                             <button
                               type="button"
-                              onClick={() =>
-                                handleFilterFromSkill(activeTile.filterTag)
-                              }
-                              className="inline-flex cursor-pointer items-center gap-1 text-xs font-extrabold text-[#F58216] hover:underline"
+                              onClick={() => handleFilterFromSkill(activeTile.filterTag)}
+                              className="inline-flex cursor-pointer items-center gap-1 font-mono-code text-[11px] font-bold uppercase underline"
                             >
                               See related builds
                               <ArrowRight className="h-3.5 w-3.5" />
@@ -814,21 +720,16 @@ export default function App() {
                         </motion.div>
                       )}
                     </AnimatePresence>
-                  </motion.div>
-                </div>
+                  </div>
+                </motion.div>
               </div>
 
-              {/* RIGHT COLUMN: HUGE Open-Air Interactive 3D Clay Desk Studio + Single-Row Control Dock */}
+              {/* RIGHT COLUMN: Full Interactive 3D Architectural Atelier + Control Dock */}
               <motion.div
-                initial={{ opacity: 0, scale: 0.93, y: 20 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                transition={{
-                  type: "spring",
-                  stiffness: 180,
-                  damping: 20,
-                  delay: 0.1,
-                }}
-                className="w-full min-w-0 flex-1 lg:max-w-[920px] xl:max-w-[1040px]"
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.08 }}
+                className="min-w-0"
               >
                 <div className="relative">
                   <SceneErrorBoundary
@@ -839,10 +740,10 @@ export default function App() {
                   >
                     <Suspense
                       fallback={
-                        <div className="clay-surface-lg flex h-[560px] w-full flex-col items-center justify-center rounded-[2.5rem] lg:h-[640px] xl:h-[700px]">
-                          <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#F8BE43] border-t-[#F58216]" />
-                          <p className="mt-4 text-xs font-bold tracking-wider text-[var(--studio-muted)] uppercase">
-                            Sculpting 3D Clay Studio...
+                        <div className="clay-surface-lg grid-bg flex h-[430px] w-full flex-col items-center justify-center sm:h-[520px] lg:h-[600px]">
+                          <div className="h-8 w-8 animate-spin border-2 border-[#161614] border-t-[#F0DA63]" />
+                          <p className="mt-4 font-mono-code text-xs font-bold tracking-widest text-[var(--studio-muted)] uppercase">
+                            Loading 3D Architectural Atelier...
                           </p>
                         </div>
                       }
@@ -854,6 +755,7 @@ export default function App() {
                         onToggleMusic={handleToggleMusic}
                         onInspectCode={() => openCodeInspector("code")}
                         onJumpProjects={handleJumpProjects}
+                        onOpenProject={handleOpenProjectById}
                         onOpenGuestbook={() => setGuestbookOpen(true)}
                         onNotify={notify}
                         cameraPreset={cameraPreset}
@@ -865,140 +767,106 @@ export default function App() {
                     </Suspense>
                   </SceneErrorBoundary>
 
-                  {/* Interactive Studio Control Dock (Single Crisp Toolbar Row on Desktop) */}
-                  <motion.div
-                    initial={{ opacity: 0, y: 14 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.35, duration: 0.4 }}
-                    className="mt-4 flex flex-wrap items-center justify-between gap-2 px-1"
-                  >
+                  {/* Crisp Architectural Control Dock */}
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
                       {(
                         [
-                          {
-                            id: "studio",
-                            label: "Studio",
-                            icon: <Camera className="h-3.5 w-3.5" />,
-                          },
-                          {
-                            id: "desk",
-                            label: "Desk",
-                            icon: <Monitor className="h-3.5 w-3.5" />,
-                          },
-                          {
-                            id: "corkboard",
-                            label: "Corkboard",
-                            icon: <Pin className="h-3.5 w-3.5" />,
-                          },
+                          { id: "studio", label: "Studio", icon: <Camera className="h-3.5 w-3.5" /> },
+                          { id: "desk", label: "Desk", icon: <Monitor className="h-3.5 w-3.5" /> },
+                          { id: "gallery", label: "Gallery", icon: <Sparkles className="h-3.5 w-3.5" /> },
+                          { id: "corkboard", label: "Pinboard", icon: <Pin className="h-3.5 w-3.5" /> },
                         ] as const
                       ).map((cam) => {
                         const active = cameraPreset === cam.id;
                         return (
-                          <motion.button
+                          <button
                             key={cam.id}
-                            whileHover={{ y: -2, scale: 1.03 }}
-                            whileTap={{ scale: 0.95 }}
                             type="button"
                             onClick={() => {
                               soundEngine.playPop(520);
                               setCameraPreset(cam.id);
                             }}
-                            className={`inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[11px] font-extrabold transition ${
-                              active
-                                ? "clay-btn-orange"
-                                : "clay-surface text-[var(--studio-ink)] hover:text-[#F58216]"
+                            className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 px-3 font-mono-code text-[11px] font-bold uppercase transition-colors ${
+                              active ? "clay-btn-gold" : "clay-surface hover:bg-[var(--studio-bg-soft)]"
                             }`}
                           >
                             {cam.icon}
                             <span>{cam.label}</span>
-                          </motion.button>
+                          </button>
                         );
                       })}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <motion.button
-                        whileHover={{ y: -2, scale: 1.03 }}
-                        whileTap={{ scale: 0.95 }}
+                      <button
                         type="button"
                         onClick={() => {
                           handleDiscoverProp("lamp");
                           handleToggleNightMode();
                         }}
-                        className={`clay-surface inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[11px] font-extrabold transition hover:text-[#F58216] ${
-                          nightMode
-                            ? "text-[#F8BE43] ring-1 ring-[#F8BE43]/50"
-                            : "text-[var(--studio-ink)]"
+                        className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 px-3 font-mono-code text-[11px] font-bold uppercase transition-colors ${
+                          nightMode ? "clay-btn-gold" : "clay-surface hover:bg-[var(--studio-bg-soft)]"
                         }`}
                       >
                         <LampDesk className="h-3.5 w-3.5" />
                         <span>{nightMode ? "Day" : "Lamp"}</span>
-                      </motion.button>
+                      </button>
 
-                      <motion.button
-                        whileHover={{ y: -2, scale: 1.03 }}
-                        whileTap={{ scale: 0.95 }}
+                      <button
                         type="button"
                         onClick={() => {
                           handleDiscoverProp("speaker");
                           handleToggleMusic();
                         }}
-                        className={`clay-surface inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[11px] font-extrabold transition hover:text-[#F58216] ${
-                          musicPlaying
-                            ? "text-[#F58216] ring-1 ring-[#F58216]/50"
-                            : "text-[var(--studio-ink)]"
+                        className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 px-3 font-mono-code text-[11px] font-bold uppercase transition-colors ${
+                          musicPlaying ? "clay-btn-gold" : "clay-surface hover:bg-[var(--studio-bg-soft)]"
                         }`}
                       >
                         <Music className="h-3.5 w-3.5" />
                         <span>{musicPlaying ? "Pause" : "Lo-Fi"}</span>
-                      </motion.button>
+                      </button>
 
-                      <motion.button
-                        whileHover={{ y: -2, scale: 1.03 }}
-                        whileTap={{ scale: 0.95 }}
+                      <button
                         type="button"
                         onClick={() => {
                           soundEngine.playPop(580);
                           handleDiscoverProp("corkboard");
                           setGuestbookOpen(true);
                         }}
-                        className="clay-surface inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[11px] font-extrabold text-[var(--studio-ink)] transition hover:text-[#F58216]"
+                        className="clay-surface inline-flex min-h-9 cursor-pointer items-center gap-1.5 px-3 font-mono-code text-[11px] font-bold uppercase transition-colors hover:bg-[var(--studio-bg-soft)]"
                       >
-                        <Pin className="h-3.5 w-3.5 text-[#D59A4E]" />
+                        <Pin className="h-3.5 w-3.5" />
                         <span>Pin Note</span>
-                      </motion.button>
+                      </button>
 
-                      <motion.button
-                        whileHover={{ y: -2, scale: 1.03 }}
-                        whileTap={{ scale: 0.95 }}
+                      <button
                         type="button"
                         onClick={() => {
                           soundEngine.playPop(600);
                           handleDiscoverProp("right-monitor");
                           openCodeInspector("game");
                         }}
-                        className="clay-surface inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[11px] font-extrabold text-[var(--studio-ink)] transition hover:text-[#F58216]"
+                        className="clay-surface inline-flex min-h-9 cursor-pointer items-center gap-1.5 px-3 font-mono-code text-[11px] font-bold uppercase transition-colors hover:bg-[var(--studio-bg-soft)]"
                       >
-                        <Gamepad2 className="h-3.5 w-3.5 text-[#F58216]" />
+                        <Gamepad2 className="h-3.5 w-3.5" />
                         <span>Type Game</span>
-                      </motion.button>
+                      </button>
 
-                      <motion.button
-                        whileHover={{ y: -2, scale: 1.03 }}
-                        whileTap={{ scale: 0.95 }}
+                      <button
                         type="button"
                         onClick={() => {
                           soundEngine.playPop(600);
                           handleDiscoverProp("right-monitor");
                           openCodeInspector("code");
                         }}
-                        className="clay-surface inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[11px] font-extrabold text-[var(--studio-ink)] transition hover:text-[#2E52B2] dark:hover:text-[#7BA4FF]"
+                        className="clay-surface inline-flex min-h-9 cursor-pointer items-center gap-1.5 px-3 font-mono-code text-[11px] font-bold uppercase transition-colors hover:bg-[var(--studio-bg-soft)]"
                       >
                         <Code2 className="h-3.5 w-3.5" />
                         <span>Code</span>
-                      </motion.button>
+                      </button>
                     </div>
-                  </motion.div>
+                  </div>
                 </div>
               </motion.div>
             </div>

@@ -1,18 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import {
-  ContactShadows,
-  Float,
-  Html,
-  OrbitControls,
-  RoundedBox,
-} from "@react-three/drei";
+import { ContactShadows, Html, OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
-import { CONTACT_INFO } from "../data/portfolio";
 import { soundEngine } from "../lib/sound";
 
-export type StudioCameraPreset = "studio" | "desk" | "corkboard";
+export type StudioCameraPreset = "studio" | "desk" | "gallery" | "corkboard";
 
 export interface DeskStudio3DProps {
   nightMode: boolean;
@@ -21,6 +14,7 @@ export interface DeskStudio3DProps {
   onToggleMusic: () => void;
   onInspectCode: () => void;
   onJumpProjects: () => void;
+  onOpenProject?: (projectId: string) => void;
   onOpenGuestbook: () => void;
   onNotify: (msg: string) => void;
   cameraPreset: StudioCameraPreset;
@@ -34,115 +28,121 @@ const CAMERA_PRESETS: Record<
   StudioCameraPreset,
   { pos: [number, number, number]; target: [number, number, number] }
 > = {
-  // Wide, open isometric studio view with spacious breathing room around the whole room
   studio: {
-    pos: [-4.25, 3.05, 6.05],
-    target: [0.35, 1.1, -0.05],
+    pos: [-4.6, 3.35, 5.8],
+    target: [0.25, 1.15, -0.25],
   },
-  // Close-up of dual monitors, character, mug, penguin, lamp & speaker
   desk: {
-    pos: [-1.45, 1.85, 2.85],
-    target: [0.25, 1.2, -0.22],
+    pos: [-1.15, 1.75, 2.35],
+    target: [-0.4, 1.18, -0.55],
   },
-  // Focus on corkboard stickers, books, and trophy shelf
+  gallery: {
+    pos: [0.55, 1.95, 2.65],
+    target: [1.35, 1.48, -1.75],
+  },
   corkboard: {
-    pos: [-1.1, 2.35, 2.95],
-    target: [0.3, 2.05, -1.1],
+    pos: [-2.2, 2.1, 1.65],
+    target: [-1.65, 1.85, -1.9],
   },
 };
 
-/* ── Procedural Canvas Textures for Crisp Clay Monitors & Corkboard ── */
+/* ── Procedural Architectural Canvas Textures ── */
 
-function useLeftMonitorTexture() {
+function useSennMonitorTexture() {
   return useMemo(() => {
     const canvas = document.createElement("canvas");
-    canvas.width = 512;
-    canvas.height = 340;
+    canvas.width = 640;
+    canvas.height = 360;
     const ctx = canvas.getContext("2d")!;
 
-    ctx.fillStyle = "#F7FAFF";
-    ctx.fillRect(0, 0, 512, 340);
+    // Warm Cream SENN architectural storefront
+    ctx.fillStyle = "#FBF9F4";
+    ctx.fillRect(0, 0, 640, 360);
 
-    // Top browser bar
-    ctx.fillStyle = "#E4EDF9";
-    ctx.fillRect(0, 0, 512, 42);
-    ["#F87171", "#FBBF24", "#34D399"].forEach((c, i) => {
-      ctx.fillStyle = c;
+    // Top Obsidian Bar
+    ctx.fillStyle = "#161614";
+    ctx.fillRect(0, 0, 640, 44);
+    ctx.fillStyle = "#FBF9F4";
+    ctx.font = "800 20px sans-serif";
+    ctx.fillText("SENN // FALL '26", 22, 29);
+    ctx.fillStyle = "#F0DA63";
+    ctx.fillRect(510, 12, 108, 20);
+    ctx.fillStyle = "#161614";
+    ctx.font = "700 10px monospace";
+    ctx.fillText("2.5D FIT LAB", 522, 26);
+
+    // Left Hero Gold Color-Block
+    ctx.fillStyle = "#F0DA63";
+    ctx.fillRect(22, 62, 250, 200);
+    ctx.strokeStyle = "#161614";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(22, 62, 250, 200);
+
+    ctx.fillStyle = "#161614";
+    ctx.font = "800 28px sans-serif";
+    ctx.fillText("ARCHITECTURAL", 36, 114);
+    ctx.fillText("APPAREL.", 36, 146);
+    ctx.font = "600 11px monospace";
+    ctx.fillText("DRIZZLE + SQLITE + HMAC", 36, 174);
+    ctx.fillRect(36, 202, 126, 36);
+    ctx.fillStyle = "#FBF9F4";
+    ctx.font = "700 11px monospace";
+    ctx.fillText("ENTER STUDIO →", 48, 224);
+
+    // Right Blueprint Fit Lab Grid
+    ctx.fillStyle = "#F4F1EA";
+    ctx.fillRect(290, 62, 328, 200);
+    ctx.strokeStyle = "rgba(22,22,20,0.12)";
+    ctx.lineWidth = 1;
+    for (let x = 290; x <= 618; x += 22) {
       ctx.beginPath();
-      ctx.arc(24 + i * 20, 21, 6, 0, Math.PI * 2);
-      ctx.fill();
-    });
-    ctx.fillStyle = "#FFFFFF";
-    ctx.beginPath();
-    ctx.roundRect(96, 11, 250, 20, 10);
-    ctx.fill();
-
-    // Hero illustration card (sky + hills + sun)
-    ctx.fillStyle = "#C9DDF8";
-    ctx.beginPath();
-    ctx.roundRect(28, 60, 260, 150, 16);
-    ctx.fill();
-
-    ctx.fillStyle = "#F8C23A";
-    ctx.beginPath();
-    ctx.arc(238, 100, 18, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = "#6286D8";
-    ctx.beginPath();
-    ctx.moveTo(42, 210);
-    ctx.lineTo(126, 118);
-    ctx.lineTo(205, 210);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = "#486BC2";
-    ctx.beginPath();
-    ctx.moveTo(138, 210);
-    ctx.lineTo(206, 146);
-    ctx.lineTo(278, 210);
-    ctx.closePath();
-    ctx.fill();
-
-    // Right UI card lines + orange CTA
-    ctx.fillStyle = "#E4ECF7";
-    ctx.beginPath();
-    ctx.roundRect(306, 62, 178, 22, 8);
-    ctx.fill();
-    ctx.fillStyle = "#D4E0F3";
-    ctx.beginPath();
-    ctx.roundRect(306, 98, 138, 16, 6);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.roundRect(306, 124, 160, 16, 6);
-    ctx.fill();
-    ctx.fillStyle = "#F58216";
-    ctx.beginPath();
-    ctx.roundRect(306, 158, 118, 34, 17);
-    ctx.fill();
-
-    // Bottom widget cards
-    ctx.fillStyle = "#FFFFFF";
-    ctx.beginPath();
-    ctx.roundRect(28, 228, 215, 86, 14);
-    ctx.fill();
-    ctx.fillStyle = "#EF6B5B";
-    ctx.beginPath();
-    ctx.arc(64, 270, 18, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#CBD7EA";
-    ctx.fillRect(98, 256, 118, 12);
-    ctx.fillRect(98, 276, 86, 10);
-
-    ctx.fillStyle = "#FFFFFF";
-    ctx.beginPath();
-    ctx.roundRect(262, 228, 222, 86, 14);
-    ctx.fill();
-    [28, 44, 34, 56, 48, 62].forEach((h, i) => {
-      ctx.fillStyle = i % 2 === 0 ? "#48B583" : "#77C9A2";
+      ctx.moveTo(x, 62);
+      ctx.lineTo(x, 262);
+      ctx.stroke();
+    }
+    for (let y = 62; y <= 262; y += 22) {
       ctx.beginPath();
-      ctx.roundRect(288 + i * 28, 300 - h, 16, h, 4);
-      ctx.fill();
+      ctx.moveTo(290, y);
+      ctx.lineTo(618, y);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = "#161614";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(290, 62, 328, 200);
+
+    // Stylized Jacket Blueprint Silhouette
+    ctx.strokeStyle = "#161614";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(410, 96);
+    ctx.lineTo(498, 96);
+    ctx.lineTo(526, 134);
+    ctx.lineTo(506, 232);
+    ctx.lineTo(402, 232);
+    ctx.lineTo(382, 134);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.strokeStyle = "#5A7A9A";
+    ctx.beginPath();
+    ctx.moveTo(454, 96);
+    ctx.lineTo(454, 232);
+    ctx.stroke();
+
+    // Bottom Metrics Band
+    const cards = ["4 PORTALS", "5 FIT ENGINES", "ATOMIC STOCK", "PLAYWRIGHT OK"];
+    cards.forEach((label, i) => {
+      const bx = 22 + i * 151;
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(bx, 280, 143, 58);
+      ctx.strokeStyle = "#161614";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(bx, 280, 143, 58);
+      ctx.fillStyle = "#5A7A9A";
+      ctx.font = "700 10px monospace";
+      ctx.fillText(`0${i + 1}`, bx + 10, 300);
+      ctx.fillStyle = "#161614";
+      ctx.font = "800 13px sans-serif";
+      ctx.fillText(label, bx + 10, 322);
     });
 
     const tex = new THREE.CanvasTexture(canvas);
@@ -151,119 +151,52 @@ function useLeftMonitorTexture() {
   }, []);
 }
 
-function useRightMonitorTexture() {
+function useCodeMonitorTexture() {
   return useMemo(() => {
     const canvas = document.createElement("canvas");
-    canvas.width = 512;
-    canvas.height = 340;
+    canvas.width = 360;
+    canvas.height = 512;
     const ctx = canvas.getContext("2d")!;
 
-    ctx.fillStyle = "#1E2534";
-    ctx.fillRect(0, 0, 512, 340);
+    ctx.fillStyle = "#161614";
+    ctx.fillRect(0, 0, 360, 512);
+    ctx.fillStyle = "#22221E";
+    ctx.fillRect(0, 0, 360, 34);
+    ctx.fillStyle = "#F0DA63";
+    ctx.fillRect(0, 0, 130, 34);
+    ctx.fillStyle = "#161614";
+    ctx.font = "700 12px monospace";
+    ctx.fillText("atelier.ts", 18, 22);
 
-    ctx.fillStyle = "#171D29";
-    ctx.fillRect(0, 0, 62, 340);
-
-    ctx.fillStyle = "#252E42";
-    ctx.fillRect(62, 0, 450, 34);
-    ctx.fillStyle = "#1E2534";
-    ctx.fillRect(72, 4, 144, 30);
-
-    ctx.fillStyle = "#F8C23A";
-    ctx.font = "600 13px monospace";
-    ctx.fillText("portfolio.js", 86, 23);
-
-    ["#5C6C8C", "#F8C23A", "#5C6C8C", "#5C6C8C"].forEach((c, i) => {
-      ctx.fillStyle = c;
-      ctx.beginPath();
-      ctx.roundRect(20, 52 + i * 38, 22, 22, 5);
-      ctx.fill();
-    });
-
-    const lines: { num: string; segs: [string, string][] }[] = [
-      {
-        num: "1",
-        segs: [
-          ["const ", "#C792EA"],
-          ["developer", "#82AAFF"],
-          [" = {", "#D6DEEB"],
-        ],
-      },
-      {
-        num: "2",
-        segs: [
-          ["  name: ", "#7FDBCA"],
-          ['"Darren Paul T."', "#ECC48D"],
-          [",", "#D6DEEB"],
-        ],
-      },
-      {
-        num: "3",
-        segs: [
-          ["  role: ", "#7FDBCA"],
-          ['"Web Developer"', "#ECC48D"],
-          [",", "#D6DEEB"],
-        ],
-      },
-      {
-        num: "4",
-        segs: [
-          ["  city: ", "#7FDBCA"],
-          ['"Antipolo, PH"', "#ADDB67"],
-          [",", "#D6DEEB"],
-        ],
-      },
-      {
-        num: "5",
-        segs: [
-          ["  stack: ", "#7FDBCA"],
-          ["[", "#D6DEEB"],
-          ['"React"', "#F78C6C"],
-          [", ", "#D6DEEB"],
-          ['"TS"', "#F78C6C"],
-          [", ", "#D6DEEB"],
-          ['"3D"', "#F78C6C"],
-          ["],", "#D6DEEB"],
-        ],
-      },
-      {
-        num: "6",
-        segs: [
-          ["  craft: ", "#7FDBCA"],
-          ['"Interactive UI"', "#ECC48D"],
-          [",", "#D6DEEB"],
-        ],
-      },
-      {
-        num: "7",
-        segs: [
-          ["  available: ", "#7FDBCA"],
-          ["true", "#FF5874"],
-        ],
-      },
-      { num: "8", segs: [["};", "#D6DEEB"]] },
-      { num: "9", segs: [["", "#D6DEEB"]] },
-      {
-        num: "10",
-        segs: [
-          ["launchStudio", "#82AAFF"],
-          ["(", "#D6DEEB"],
-          ["developer", "#F8C23A"],
-          [");", "#D6DEEB"],
-        ],
-      },
+    const lines: Array<[string, string][]> = [
+      [["export const ", "#8AB0D3"], ["studio", "#F0DA63"], [" = {", "#F2EFE9"]],
+      [["  dev: ", "#A6A197"], ['"Darren Paul T."', "#F0DA63"], [",", "#F2EFE9"]],
+      [["  handle: ", "#A6A197"], ['"@Xeioz"', "#6EE7B7"], [",", "#F2EFE9"]],
+      [["  city: ", "#A6A197"], ['"Antipolo, PH"', "#F2EFE9"], [",", "#F2EFE9"]],
+      [["  builds: [", "#A6A197"]],
+      [["    ", "#F2EFE9"], ['"SENN Marketplace"', "#F0DA63"], [",", "#F2EFE9"]],
+      [["    ", "#F2EFE9"], ['"SUKAT Rice & POS"', "#6EE7B7"], [",", "#F2EFE9"]],
+      [["    ", "#F2EFE9"], ['"Attendance Desk"', "#8AB0D3"], [",", "#F2EFE9"]],
+      [["  ],", "#F2EFE9"]],
+      [["  offlineFirst: ", "#A6A197"], ["true", "#6EE7B7"], [",", "#F2EFE9"]],
+      [["  tests: ", "#A6A197"], ['"226+ passing"', "#F0DA63"], [",", "#F2EFE9"]],
+      [["};", "#F2EFE9"]],
+      [["", "#F2EFE9"]],
+      [["// Click monitor to", "#6E6C64"]],
+      [["// inspect or play", "#6E6C64"]],
+      [["// speed-type game", "#6E6C64"]],
     ];
 
-    ctx.font = "500 15px monospace";
-    lines.forEach((line, idx) => {
-      const y = 66 + idx * 25;
-      ctx.fillStyle = "#546380";
-      ctx.fillText(line.num, 76, y);
-      let x = 108;
-      line.segs.forEach(([text, color]) => {
-        ctx.fillStyle = color;
-        ctx.fillText(text, x, y);
-        x += ctx.measureText(text).width;
+    ctx.font = "600 14px monospace";
+    lines.forEach((segs, i) => {
+      const y = 68 + i * 26;
+      ctx.fillStyle = "#52504A";
+      ctx.fillText(String(i + 1).padStart(2, "0"), 12, y);
+      let x = 44;
+      segs.forEach(([txt, col]) => {
+        ctx.fillStyle = col;
+        ctx.fillText(txt, x, y);
+        x += ctx.measureText(txt).width;
       });
     });
 
@@ -273,71 +206,79 @@ function useRightMonitorTexture() {
   }, []);
 }
 
-function usePinStickerTexture(kind: "github" | "discord" | "wireframe" | "note") {
+function useGalleryPosterTexture(kind: "senn" | "sukat" | "qr") {
   return useMemo(() => {
     const canvas = document.createElement("canvas");
     canvas.width = 256;
-    canvas.height = 256;
+    canvas.height = 320;
     const ctx = canvas.getContext("2d")!;
 
-    if (kind === "github") {
-      ctx.fillStyle = "#FFFDF8";
-      ctx.beginPath();
-      ctx.roundRect(12, 12, 232, 232, 52);
-      ctx.fill();
-      ctx.fillStyle = "#1E2534";
-      ctx.beginPath();
-      ctx.arc(128, 126, 78, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#FFFDF8";
-      ctx.beginPath();
-      ctx.arc(128, 134, 42, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#1E2534";
-      ctx.beginPath();
-      ctx.arc(114, 130, 8, 0, Math.PI * 2);
-      ctx.arc(142, 130, 8, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (kind === "discord") {
-      ctx.fillStyle = "#5865F2";
-      ctx.beginPath();
-      ctx.roundRect(10, 10, 236, 236, 56);
-      ctx.fill();
-      ctx.fillStyle = "#FFFFFF";
-      ctx.beginPath();
-      ctx.roundRect(56, 76, 144, 102, 34);
-      ctx.fill();
-      ctx.fillStyle = "#5865F2";
-      ctx.beginPath();
-      ctx.arc(102, 128, 14, 0, Math.PI * 2);
-      ctx.arc(154, 128, 14, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (kind === "wireframe") {
-      ctx.fillStyle = "#FCFBF7";
-      ctx.fillRect(0, 0, 256, 256);
-      ctx.strokeStyle = "#7D879A";
-      ctx.lineWidth = 4;
-      ctx.strokeRect(24, 34, 208, 188);
-      ctx.strokeRect(38, 52, 86, 72);
-      ctx.beginPath();
-      ctx.moveTo(38, 124);
-      ctx.lineTo(124, 52);
-      ctx.stroke();
-      ctx.fillStyle = "#CBD5E6";
-      ctx.fillRect(140, 56, 74, 14);
-      ctx.fillRect(140, 82, 58, 12);
-      ctx.fillRect(38, 144, 176, 16);
-      ctx.fillRect(38, 172, 140, 14);
+    if (kind === "senn") {
+      ctx.fillStyle = "#FBF9F4";
+      ctx.fillRect(0, 0, 256, 320);
+      ctx.fillStyle = "#161614";
+      ctx.fillRect(16, 16, 224, 150);
+      ctx.fillStyle = "#F0DA63";
+      ctx.fillRect(16, 180, 224, 62);
+      ctx.fillStyle = "#FBF9F4";
+      ctx.font = "800 34px sans-serif";
+      ctx.fillText("SENN", 34, 86);
+      ctx.font = "700 12px monospace";
+      ctx.fillText("FALL '26 // FIT LAB", 34, 114);
+      ctx.fillStyle = "#161614";
+      ctx.font = "800 16px sans-serif";
+      ctx.fillText("01 MARKETPLACE", 32, 218);
+      ctx.font = "600 11px monospace";
+      ctx.fillText("NEXT 16 · DRIZZLE · SQLITE", 20, 286);
+    } else if (kind === "sukat") {
+      ctx.fillStyle = "#14452F";
+      ctx.fillRect(0, 0, 256, 320);
+      ctx.fillStyle = "#F0DA63";
+      ctx.fillRect(16, 16, 224, 120);
+      ctx.fillStyle = "#12261C";
+      ctx.font = "800 36px sans-serif";
+      ctx.fillText("SUKAT", 34, 84);
+      ctx.font = "700 12px monospace";
+      ctx.fillText("POS & RICE TRADING OS", 34, 112);
+      ctx.fillStyle = "#FBF9F4";
+      ctx.font = "700 14px monospace";
+      ctx.fillText("50KG SACK ↔ KG BIN", 26, 184);
+      ctx.fillText("OFFLINE INDEXEDDB", 26, 214);
+      ctx.fillStyle = "#F0DA63";
+      ctx.fillText("02 · CLICK TO OPEN →", 26, 284);
     } else {
-      ctx.fillStyle = "#FCE38A";
-      ctx.fillRect(0, 0, 256, 256);
-      ctx.fillStyle = "#4A3E24";
-      ctx.font = "800 26px sans-serif";
-      ctx.fillText("OPEN TO", 32, 96);
-      ctx.fillText("WORK! ✦", 32, 130);
-      ctx.fillStyle = "#8A7341";
-      ctx.fillRect(32, 160, 172, 10);
-      ctx.fillRect(32, 184, 126, 10);
+      ctx.fillStyle = "#FBF9F4";
+      ctx.fillRect(0, 0, 256, 320);
+      ctx.fillStyle = "#161614";
+      ctx.fillRect(16, 16, 224, 52);
+      ctx.fillStyle = "#F0DA63";
+      ctx.font = "800 18px sans-serif";
+      ctx.fillText("ATTENDANCE DESK", 28, 49);
+
+      // Clean geometric QR matrix
+      const ox = 56;
+      const oy = 92;
+      const s = 16;
+      ctx.fillStyle = "#161614";
+      const pattern = [
+        "111010111",
+        "101001101",
+        "111010111",
+        "000101000",
+        "101110101",
+        "010011010",
+        "111010111",
+        "101001001",
+        "111011101",
+      ];
+      pattern.forEach((row, r) => {
+        [...row].forEach((cell, c) => {
+          if (cell === "1") ctx.fillRect(ox + c * s, oy + r * s, s - 2, s - 2);
+        });
+      });
+      ctx.fillStyle = "#5A7A9A";
+      ctx.font = "700 11px monospace";
+      ctx.fillText("03 · AES-GCM-256 PWA", 36, 286);
     }
 
     const tex = new THREE.CanvasTexture(canvas);
@@ -346,51 +287,50 @@ function usePinStickerTexture(kind: "github" | "discord" | "wireframe" | "note")
   }, [kind]);
 }
 
-function useDynamicStickyNoteTexture(note?: {
-  author: string;
-  text: string;
-  color: string;
-}) {
+function useGuestbookNoteTexture(note?: { author: string; text: string; color: string }) {
   return useMemo(() => {
     const canvas = document.createElement("canvas");
     canvas.width = 256;
     canvas.height = 256;
     const ctx = canvas.getContext("2d")!;
 
-    ctx.fillStyle = note?.color || "#FCE38A";
+    ctx.fillStyle = "#F0DA63";
     ctx.fillRect(0, 0, 256, 256);
+    ctx.strokeStyle = "#161614";
+    ctx.lineWidth = 6;
+    ctx.strokeRect(3, 3, 250, 250);
 
-    ctx.fillStyle = "#2A2417";
-    ctx.font = "800 21px sans-serif";
-    const words = (note?.text || "OPEN TO WORK! Pin a note!").split(" ");
+    ctx.fillStyle = "#161614";
+    ctx.font = "800 15px monospace";
+    ctx.fillText("GUESTBOOK NOTE", 20, 38);
+
+    ctx.font = "700 20px sans-serif";
+    const words = (note?.text || "Open to Full-Stack & Frontend roles! Pin a note.").split(" ");
     const lines: string[] = [];
-    let current = "";
+    let cur = "";
     for (const w of words) {
-      const test = current ? `${current} ${w}` : w;
-      if (ctx.measureText(test).width > 200 && current) {
-        lines.push(current);
-        current = w;
+      const test = cur ? `${cur} ${w}` : w;
+      if (ctx.measureText(test).width > 210 && cur) {
+        lines.push(cur);
+        cur = w;
       } else {
-        current = test;
+        cur = test;
       }
     }
-    if (current) lines.push(current);
+    if (cur) lines.push(cur);
+    lines.slice(0, 4).forEach((line, i) => ctx.fillText(line, 20, 82 + i * 30));
 
-    lines.slice(0, 4).forEach((line, i) => {
-      ctx.fillText(line, 24, 68 + i * 32);
-    });
-
-    ctx.fillStyle = "#6B5730";
-    ctx.font = "700 18px sans-serif";
-    ctx.fillText(`— ${(note?.author || "Darren").slice(0, 16)}`, 24, 218);
+    ctx.fillStyle = "#4A4636";
+    ctx.font = "700 16px monospace";
+    ctx.fillText(`— ${(note?.author || "Darren").slice(0, 16)}`, 20, 224);
 
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
-  }, [note?.author, note?.color, note?.text]);
+  }, [note?.author, note?.text]);
 }
 
-/* ── Smooth Camera Rig That Glides Between Presets Without Fighting Orbit ── */
+/* ── Smooth Camera Rig ── */
 function CameraRig({
   preset,
   controlsRef,
@@ -399,152 +339,140 @@ function CameraRig({
   controlsRef: React.RefObject<OrbitControlsImpl | null>;
 }) {
   const { camera } = useThree();
-  const isTransitioningRef = useRef(true);
-  const desiredPos = useRef(new THREE.Vector3(...CAMERA_PRESETS[preset].pos));
-  const desiredTarget = useRef(
-    new THREE.Vector3(...CAMERA_PRESETS[preset].target)
-  );
+  const transitioning = useRef(true);
+  const targetPos = useRef(new THREE.Vector3(...CAMERA_PRESETS[preset].pos));
+  const targetLook = useRef(new THREE.Vector3(...CAMERA_PRESETS[preset].target));
 
   useEffect(() => {
     const cfg = CAMERA_PRESETS[preset];
-    desiredPos.current.set(...cfg.pos);
-    desiredTarget.current.set(...cfg.target);
-    isTransitioningRef.current = true;
+    targetPos.current.set(...cfg.pos);
+    targetLook.current.set(...cfg.target);
+    transitioning.current = true;
   }, [preset]);
 
   useEffect(() => {
     const controls = controlsRef.current;
     if (!controls) return;
-    const stopTransition = () => {
-      isTransitioningRef.current = false;
+    const stop = () => {
+      transitioning.current = false;
     };
-    controls.addEventListener("start", stopTransition);
-    return () => {
-      controls.removeEventListener("start", stopTransition);
-    };
+    controls.addEventListener("start", stop);
+    return () => controls.removeEventListener("start", stop);
   }, [controlsRef]);
 
   useFrame((_, delta) => {
-    if (!isTransitioningRef.current) return;
-    const step = 1 - Math.exp(-5.5 * delta);
-    camera.position.lerp(desiredPos.current, step);
+    if (!transitioning.current) return;
+    const k = 1 - Math.exp(-5.5 * delta);
+    camera.position.lerp(targetPos.current, k);
     if (controlsRef.current) {
-      controlsRef.current.target.lerp(desiredTarget.current, step);
+      controlsRef.current.target.lerp(targetLook.current, k);
       controlsRef.current.update();
     }
     if (
-      camera.position.distanceTo(desiredPos.current) < 0.02 &&
+      camera.position.distanceTo(targetPos.current) < 0.025 &&
       (!controlsRef.current ||
-        controlsRef.current.target.distanceTo(desiredTarget.current) < 0.02)
+        controlsRef.current.target.distanceTo(targetLook.current) < 0.025)
     ) {
-      isTransitioningRef.current = false;
+      transitioning.current = false;
     }
   });
 
   return null;
 }
 
-/* ── Animated Steam Wisps Above Coffee Mug ── */
-function CoffeeSteam({
+/* ── Espresso Steam Wisps ── */
+function EspressoSteam({
   position,
   boostRef,
 }: {
   position: [number, number, number];
   boostRef: React.MutableRefObject<number>;
 }) {
-  const s1 = useRef<THREE.Mesh>(null);
-  const s2 = useRef<THREE.Mesh>(null);
-  const s3 = useRef<THREE.Mesh>(null);
+  const refs = [
+    useRef<THREE.Mesh>(null),
+    useRef<THREE.Mesh>(null),
+    useRef<THREE.Mesh>(null),
+  ];
 
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
-    const boost = 1 + boostRef.current * 0.9;
     if (boostRef.current > 0.01) {
       boostRef.current = Math.max(0, boostRef.current - 0.015);
     }
-
-    [s1.current, s2.current, s3.current].forEach((mesh, idx) => {
-      if (!mesh) return;
-      const p = (t * 0.48 * boost + idx * 0.33) % 1;
-      mesh.position.y = p * (0.36 + boostRef.current * 0.16);
-      mesh.position.x = Math.sin(t * 2.3 + idx * 2.1) * 0.035;
-      const sc = (0.028 + p * 0.036) * (1 + boostRef.current * 0.35);
-      mesh.scale.setScalar(sc);
-      (mesh.material as THREE.MeshStandardMaterial).opacity =
-        Math.sin(p * Math.PI) * (0.45 + boostRef.current * 0.25);
+    const speed = 0.45 + boostRef.current * 0.5;
+    refs.forEach((r, idx) => {
+      const m = r.current;
+      if (!m) return;
+      const p = (t * speed + idx * 0.33) % 1;
+      m.position.y = p * 0.32;
+      m.position.x = Math.sin(t * 2 + idx * 2) * 0.024;
+      const s = 0.018 + p * 0.022;
+      m.scale.setScalar(s);
+      (m.material as THREE.MeshStandardMaterial).opacity = Math.sin(p * Math.PI) * 0.45;
     });
   });
 
   return (
     <group position={position}>
-      {[s1, s2, s3].map((ref, i) => (
+      {refs.map((ref, i) => (
         <mesh key={i} ref={ref}>
-          <sphereGeometry args={[1, 12, 12]} />
-          <meshStandardMaterial color="#FFFDF8" transparent opacity={0.38} />
+          <boxGeometry args={[1, 1, 1]} />
+          <meshStandardMaterial color="#FBF9F4" transparent opacity={0.35} />
         </mesh>
       ))}
     </group>
   );
 }
 
-/* ── Floating Music Notes Above Orange Speaker ── */
-function MusicNotes({
-  active,
-  position,
-}: {
-  active: boolean;
-  position: [number, number, number];
-}) {
+/* ── Minimalist Gold Audio Bars Above Studio Speaker ── */
+function AudioBars({ active, position }: { active: boolean; position: [number, number, number] }) {
   const groupRef = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
     if (!groupRef.current) return;
     const t = clock.getElapsedTime();
     groupRef.current.children.forEach((child, idx) => {
-      const phase = (t * (active ? 0.72 : 0.28) + idx * 0.33) % 1;
-      child.position.y = phase * 0.78;
-      child.position.x = Math.sin(t * 2.4 + idx * 2) * 0.11 + idx * 0.07;
-      child.rotation.z = Math.sin(t * 2.2 + idx) * 0.26;
-      const s = active ? Math.sin(phase * Math.PI) * 1.25 : 0.72;
-      child.scale.setScalar(Math.max(0.01, s));
+      const h = active ? 0.08 + Math.abs(Math.sin(t * 6.5 + idx * 1.4)) * 0.2 : 0.02;
+      child.scale.y = h / 0.1;
+      child.position.y = h / 2;
     });
   });
 
-  const colors = ["#F58216", "#4BA8F5", "#F070A1"];
   return (
     <group ref={groupRef} position={position}>
-      {colors.map((color, idx) => (
-        <group key={color} position={[idx * 0.06, idx * 0.2, 0]}>
-          <mesh>
-            <sphereGeometry args={[0.052, 12, 12]} />
-            <meshStandardMaterial
-              color={color}
-              roughness={0.35}
-              emissive={active ? color : "#000000"}
-              emissiveIntensity={active ? 0.45 : 0}
-            />
-          </mesh>
-          <mesh position={[0.036, 0.09, 0]}>
-            <cylinderGeometry args={[0.012, 0.012, 0.17, 8]} />
-            <meshStandardMaterial color={color} roughness={0.35} />
-          </mesh>
-          <mesh position={[0.078, 0.155, 0]} rotation={[0, 0, -0.35]}>
-            <boxGeometry args={[0.08, 0.026, 0.02]} />
-            <meshStandardMaterial color={color} roughness={0.35} />
-          </mesh>
-        </group>
+      {[-0.08, -0.027, 0.027, 0.08].map((x, idx) => (
+        <mesh key={idx} position={[x, 0.05, 0]}>
+          <boxGeometry args={[0.03, 0.1, 0.03]} />
+          <meshStandardMaterial
+            color="#F0DA63"
+            emissive={active ? "#F0DA63" : "#000000"}
+            emissiveIntensity={active ? 0.65 : 0}
+          />
+        </mesh>
       ))}
     </group>
   );
 }
 
-/* ── Main 3D Clay Developer Room Scene ── */
-function ClayStudioScene({
+/* ── Architectural Hover Tag ── */
+function StudioTag({ text, position }: { text: string; position: [number, number, number] }) {
+  return (
+    <Html position={position} center distanceFactor={6.5} style={{ pointerEvents: "none" }}>
+      <div className="whitespace-nowrap border border-[#F0DA63] bg-[#161614] px-2.5 py-1 font-mono text-[10px] font-bold tracking-[0.14em] text-[#F0DA63] uppercase shadow-md">
+        {text}
+      </div>
+    </Html>
+  );
+}
+
+/* ── Main Architectural 3D Atelier Room ── */
+function ArchitecturalAtelierScene({
   nightMode,
   onToggleNightMode,
   musicPlaying,
   onToggleMusic,
   onInspectCode,
   onJumpProjects,
+  onOpenProject,
   onOpenGuestbook,
   onNotify,
   cameraPreset,
@@ -552,1136 +480,758 @@ function ClayStudioScene({
   latestNote,
 }: DeskStudio3DProps) {
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
-  const headRef = useRef<THREE.Group>(null);
-  const leftArmRef = useRef<THREE.Mesh>(null);
-  const rightArmRef = useRef<THREE.Mesh>(null);
-  const penguinRef = useRef<THREE.Group>(null);
-  const trophyRef = useRef<THREE.Group>(null);
   const wooferRef = useRef<THREE.Mesh>(null);
-
-  const penguinBounceRef = useRef(0);
-  const trophySpinRef = useRef(0);
   const coffeeBoostRef = useRef(0);
-  const [hoveredItem, setHoveredItem] = useState<string | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
 
-  const leftScreenTex = useLeftMonitorTexture();
-  const rightScreenTex = useRightMonitorTexture();
-  const githubTex = usePinStickerTexture("github");
-  const discordTex = usePinStickerTexture("discord");
-  const wireframeTex = usePinStickerTexture("wireframe");
-  const noteTex = useDynamicStickyNoteTexture(latestNote);
+  const sennScreenTex = useSennMonitorTexture();
+  const codeScreenTex = useCodeMonitorTexture();
+  const posterSenn = useGalleryPosterTexture("senn");
+  const posterSukat = useGalleryPosterTexture("sukat");
+  const posterQr = useGalleryPosterTexture("qr");
+  const guestNoteTex = useGuestbookNoteTexture(latestNote);
 
   useEffect(() => {
+    document.body.style.cursor = hovered ? "pointer" : "auto";
     return () => {
       document.body.style.cursor = "auto";
     };
-  }, []);
+  }, [hovered]);
 
-  useFrame(({ clock, pointer }) => {
-    const t = clock.getElapsedTime();
-
-    // Developer head gently follows cursor
-    if (headRef.current) {
-      headRef.current.rotation.y = THREE.MathUtils.lerp(
-        headRef.current.rotation.y,
-        pointer.x * 0.35,
-        0.07
-      );
-      headRef.current.rotation.x = THREE.MathUtils.lerp(
-        headRef.current.rotation.x,
-        -0.1 - pointer.y * 0.16,
-        0.07
-      );
-    }
-
-    // Typing arm motion
-    if (leftArmRef.current) {
-      leftArmRef.current.position.y = 0.99 + Math.sin(t * 7.5) * 0.013;
-    }
-    if (rightArmRef.current) {
-      rightArmRef.current.position.y = 0.99 + Math.cos(t * 6.5) * 0.011;
-    }
-
-    // Speaker woofer thumps gently when lo-fi is playing!
+  useFrame(({ clock }) => {
     if (wooferRef.current) {
-      const pulse = musicPlaying ? 1 + Math.abs(Math.sin(t * 9.2)) * 0.14 : 1;
-      wooferRef.current.scale.set(pulse, 1, pulse);
-    }
-
-    // Penguin joyful hop + wiggle
-    if (penguinRef.current) {
-      if (penguinBounceRef.current > 0.01) {
-        const b = penguinBounceRef.current;
-        penguinRef.current.rotation.z = Math.sin(t * 28) * 0.34 * b;
-        penguinRef.current.position.y =
-          1.08 + Math.abs(Math.sin(t * 16)) * 0.14 * b;
-        penguinBounceRef.current = Math.max(0, b - 0.022);
-      } else {
-        penguinRef.current.rotation.z = Math.sin(t * 1.6) * 0.03;
-        penguinRef.current.position.y = 1.08;
-      }
-    }
-
-    // Gold Trophy celebratory spin
-    if (trophyRef.current && trophySpinRef.current > 0.01) {
-      trophyRef.current.rotation.y += 0.3 * trophySpinRef.current;
-      trophySpinRef.current = Math.max(0, trophySpinRef.current - 0.016);
+      const t = clock.getElapsedTime();
+      const s = musicPlaying ? 1 + Math.abs(Math.sin(t * 8.5)) * 0.14 : 1;
+      wooferRef.current.scale.set(s, s, 1);
     }
   });
 
-  const wallBackColor = nightMode ? "#313F61" : "#FAF3E6";
-  const wallSideColor = nightMode ? "#2A3756" : "#F6ECDA";
-  const floorColor = nightMode ? "#26324E" : "#F6EBD7";
-  const deskWhite = nightMode ? "#DCE3F1" : "#FCF9F3";
+  const floorTone = nightMode ? "#1E1E1A" : "#EFEBE1";
+  const wallBackTone = nightMode ? "#181815" : "#F8F5EE";
+  const wallRightTone = nightMode ? "#151512" : "#F3EFE5";
+  const steelTone = "#161614";
+  const walnutTone = nightMode ? "#3B2D22" : "#6D513B";
+  const goldTone = "#F0DA63";
+
+  const openProjectOrJump = (projectId: string, label: string) => {
+    soundEngine.playPop(580);
+    onDiscoverProp(projectId);
+    if (onOpenProject) {
+      onOpenProject(projectId);
+    } else {
+      onJumpProjects();
+    }
+    onNotify(`Inspecting ${label}`);
+  };
 
   return (
     <>
       <CameraRig preset={cameraPreset} controlsRef={controlsRef} />
 
-      {/* Warm Tactile Clay Studio Lighting */}
+      {/* Clean Architectural Studio Lighting (Optimized for Intel HD 4600) */}
       <ambientLight
-        intensity={nightMode ? 0.72 : 1.05}
-        color={nightMode ? "#9AB4E6" : "#FFF8EE"}
+        intensity={nightMode ? 0.55 : 0.95}
+        color={nightMode ? "#9AB0D4" : "#FFFDF8"}
       />
       <hemisphereLight
         args={[
-          nightMode ? "#6987C8" : "#FFFDF7",
-          nightMode ? "#24304B" : "#E5CDAE",
-          nightMode ? 0.72 : 0.75,
+          nightMode ? "#5D749E" : "#FFFFFF",
+          nightMode ? "#141412" : "#DDD6C6",
+          nightMode ? 0.5 : 0.65,
         ]}
       />
-      {/* Key Sunlight from Front-Left for Crisp Soft Clay Sculpting */}
       <directionalLight
         castShadow
-        position={[-4.5, 7.2, 5.4]}
-        intensity={nightMode ? 0.55 : 1.45}
-        color={nightMode ? "#9AB6E8" : "#FFF2DC"}
+        position={[-4.5, 6.8, 5.2]}
+        intensity={nightMode ? 0.45 : 1.35}
+        color={nightMode ? "#A4B8DC" : "#FFF8EA"}
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
-        shadow-camera-left={-4.5}
-        shadow-camera-right={4.5}
-        shadow-camera-top={4.5}
-        shadow-camera-bottom={-4.5}
-        shadow-bias={-0.0004}
+        shadow-camera-left={-4.8}
+        shadow-camera-right={4.8}
+        shadow-camera-top={4.8}
+        shadow-camera-bottom={-4.8}
+        shadow-bias={-0.0005}
       />
-      {/* Rim Fill */}
-      <directionalLight
-        position={[4.2, 3.8, 3.5]}
-        intensity={nightMode ? 0.25 : 0.45}
-        color="#FFE5C2"
-      />
-      {/* Warm Desk Lamp Glow */}
+      {/* Architect Desk Lamp Warm Key */}
       <pointLight
-        position={[1.18, 1.38, 0.18]}
-        intensity={nightMode ? 5.8 : 1.0}
-        distance={6.8}
+        position={[-1.45, 1.55, -0.35]}
+        intensity={nightMode ? 6.2 : 1.2}
+        distance={6.2}
         decay={1.8}
-        color="#FFBE55"
+        color="#FFCA63"
       />
-      {/* Soft Screen Glow in Night Mode */}
-      {nightMode && (
-        <pointLight
-          position={[0.15, 1.48, 0.1]}
-          intensity={1.9}
-          distance={3.8}
-          color="#7AA7F8"
-        />
-      )}
+      {/* Gallery Track Accent Light */}
+      <pointLight
+        position={[1.35, 2.85, -0.8]}
+        intensity={nightMode ? 3.2 : 0.9}
+        distance={5.5}
+        decay={1.8}
+        color="#FFF2CC"
+      />
 
-      <group position={[0, 0, 0]}>
-        {/* ── Sculpted Diorama Corner Floor & Two Open Studio Walls (Single-Sided so they NEVER occlude!) ── */}
-        <RoundedBox
-          receiveShadow
-          position={[0.5, -0.06, 0.3]}
-          args={[5.6, 0.12, 4.1]}
-          radius={0.05}
-          smoothness={4}
-        >
-          <meshStandardMaterial
-            color={floorColor}
-            emissive={nightMode ? "#1C253D" : "#000000"}
-            emissiveIntensity={nightMode ? 0.52 : 0}
-            roughness={0.9}
-          />
-        </RoundedBox>
-
-        {/* Back Wall (faces +Z toward camera) */}
-        <mesh receiveShadow position={[0.5, 1.95, -1.55]}>
-          <planeGeometry args={[5.6, 4.0]} />
-          <meshStandardMaterial
-            color={wallBackColor}
-            emissive={nightMode ? "#202B46" : "#000000"}
-            emissiveIntensity={nightMode ? 0.56 : 0}
-            roughness={0.94}
-            side={THREE.FrontSide}
-          />
+      {/* ═══ ARCHITECTURAL ROOM SHELL ═══ */}
+      <group>
+        {/* Floor Slab */}
+        <mesh receiveShadow position={[0.25, -0.07, 0.25]}>
+          <boxGeometry args={[6.4, 0.14, 5.0]} />
+          <meshStandardMaterial color={floorTone} roughness={0.85} />
         </mesh>
 
-        {/* Right Wall (faces -X toward front-left camera — NEVER blocks view!) */}
-        <mesh
-          receiveShadow
-          position={[3.25, 1.95, 0.45]}
-          rotation={[0, -Math.PI / 2, 0]}
-        >
-          <planeGeometry args={[4.1, 4.0]} />
-          <meshStandardMaterial
-            color={wallSideColor}
-            emissive={nightMode ? "#1D263E" : "#000000"}
-            emissiveIntensity={nightMode ? 0.52 : 0}
-            roughness={0.94}
-            side={THREE.FrontSide}
-          />
+        {/* Architectural Brass Floor Grid Inlays */}
+        {[-1.5, 0.25, 2.0].map((x) => (
+          <mesh key={`fx-${x}`} position={[x, 0.003, 0.25]}>
+            <boxGeometry args={[0.014, 0.004, 4.8]} />
+            <meshStandardMaterial color={nightMode ? "#3A3A33" : "#D4CCB8"} />
+          </mesh>
+        ))}
+        {[-1.2, 0.4, 2.0].map((z) => (
+          <mesh key={`fz-${z}`} position={[0.25, 0.003, z]}>
+            <boxGeometry args={[6.2, 0.004, 0.014]} />
+            <meshStandardMaterial color={nightMode ? "#3A3A33" : "#D4CCB8"} />
+          </mesh>
+        ))}
+
+        {/* Back Plaster Wall */}
+        <mesh receiveShadow position={[0.25, 1.9, -2.2]}>
+          <planeGeometry args={[6.4, 3.85]} />
+          <meshStandardMaterial color={wallBackTone} roughness={0.92} side={THREE.FrontSide} />
         </mesh>
 
-        {/* Subtle Baseboard Trim for Studio Polish */}
-        <mesh position={[0.5, 0.06, -1.53]}>
-          <boxGeometry args={[5.56, 0.12, 0.04]} />
-          <meshStandardMaterial
-            color={nightMode ? "#293552" : "#EAD8BD"}
-            roughness={0.8}
-          />
-        </mesh>
-        <mesh position={[3.23, 0.06, 0.45]} rotation={[0, -Math.PI / 2, 0]}>
-          <boxGeometry args={[4.06, 0.12, 0.04]} />
-          <meshStandardMaterial
-            color={nightMode ? "#293552" : "#EAD8BD"}
-            roughness={0.8}
-          />
+        {/* Right Window Wall */}
+        <mesh receiveShadow position={[3.45, 1.9, 0.25]} rotation={[0, -Math.PI / 2, 0]}>
+          <planeGeometry args={[5.0, 3.85]} />
+          <meshStandardMaterial color={wallRightTone} roughness={0.92} side={THREE.FrontSide} />
         </mesh>
 
-        {/* ── Signature Striped Orange & Buttercream Rug (Thin Layered Clay Rug!) ── */}
-        <group position={[-0.25, 0.012, 0.65]}>
-          <RoundedBox
-            receiveShadow
-            args={[3.35, 0.022, 2.35]}
-            radius={0.01}
-            smoothness={4}
-          >
-            <meshStandardMaterial color="#F19630" roughness={0.86} />
-          </RoundedBox>
-          <RoundedBox
-            receiveShadow
-            position={[0, 0.012, 0]}
-            args={[2.72, 0.014, 1.76]}
-            radius={0.006}
-            smoothness={4}
-          >
-            <meshStandardMaterial color="#F9CA59" roughness={0.86} />
-          </RoundedBox>
-          <RoundedBox
-            receiveShadow
-            position={[0, 0.02, 0]}
-            args={[2.0, 0.01, 1.18]}
-            radius={0.004}
-            smoothness={4}
-          >
-            <meshStandardMaterial color="#FCE6A2" roughness={0.86} />
-          </RoundedBox>
-        </group>
+        {/* Matte Charcoal Steel Baseboard Trim */}
+        <mesh position={[0.25, 0.05, -2.18]}>
+          <boxGeometry args={[6.4, 0.1, 0.03]} />
+          <meshStandardMaterial color={steelTone} roughness={0.5} />
+        </mesh>
+        <mesh position={[3.43, 0.05, 0.25]} rotation={[0, -Math.PI / 2, 0]}>
+          <boxGeometry args={[5.0, 0.1, 0.03]} />
+          <meshStandardMaterial color={steelTone} roughness={0.5} />
+        </mesh>
 
-        {/* ── L-Shaped Clay Desk (White Rounded Top + Chunky Wooden Legs) ── */}
-        <group>
-          <RoundedBox
-            castShadow
-            receiveShadow
-            position={[0.35, 0.94, -0.22]}
-            args={[2.7, 0.11, 1.06]}
-            radius={0.05}
-            smoothness={4}
-          >
-            <meshStandardMaterial color={deskWhite} roughness={0.38} />
-          </RoundedBox>
-          <RoundedBox
-            castShadow
-            receiveShadow
-            position={[-0.8, 0.94, 0.28]}
-            args={[0.94, 0.11, 1.24]}
-            radius={0.05}
-            smoothness={4}
-          >
-            <meshStandardMaterial color={deskWhite} roughness={0.38} />
-          </RoundedBox>
-          {(
-            [
-              [-1.14, 0.45, 0.74],
-              [-1.14, 0.45, -0.58],
-              [1.54, 0.45, -0.58],
-              [1.54, 0.45, 0.2],
-              [-0.38, 0.45, 0.74],
-            ] as [number, number, number][]
-          ).map((pos, idx) => (
-            <mesh key={idx} castShadow position={pos}>
-              <cylinderGeometry args={[0.058, 0.05, 0.9, 18]} />
-              <meshStandardMaterial color="#D6AD80" roughness={0.64} />
+        {/* Slatted Oak Acoustic Panel Behind Workstation */}
+        <group position={[-0.45, 1.85, -2.16]}>
+          <mesh>
+            <boxGeometry args={[2.15, 2.9, 0.03]} />
+            <meshStandardMaterial color={steelTone} roughness={0.8} />
+          </mesh>
+          {Array.from({ length: 13 }).map((_, i) => (
+            <mesh key={i} position={[-0.96 + i * 0.16, 0, 0.025]}>
+              <boxGeometry args={[0.075, 2.84, 0.035]} />
+              <meshStandardMaterial color={walnutTone} roughness={0.72} />
             </mesh>
           ))}
         </group>
 
-        {/* ── Cantilevered White Desk Chair ── */}
-        <group position={[0.18, 0, 0.64]}>
-          {/* Metal sled frame */}
-          <mesh castShadow position={[0, 0.035, 0.34]}>
-            <boxGeometry args={[0.6, 0.04, 0.045]} />
-            <meshStandardMaterial color="#BDC5D2" metalness={0.55} roughness={0.28} />
+        {/* Floor-to-Ceiling Architectural Window on Right Wall */}
+        <group position={[3.41, 1.95, 0.45]} rotation={[0, -Math.PI / 2, 0]}>
+          {/* Outer Steel Frame */}
+          <mesh>
+            <boxGeometry args={[2.6, 2.85, 0.06]} />
+            <meshStandardMaterial color={steelTone} roughness={0.4} metalness={0.3} />
           </mesh>
-          <mesh castShadow position={[-0.28, 0.035, 0.08]}>
-            <boxGeometry args={[0.045, 0.04, 0.56]} />
-            <meshStandardMaterial color="#BDC5D2" metalness={0.55} roughness={0.28} />
+          {/* Sky Glass Backing */}
+          <mesh position={[0, 0, 0.035]}>
+            <planeGeometry args={[2.4, 2.65]} />
+            <meshStandardMaterial
+              color={nightMode ? "#1A2742" : "#DCE9F7"}
+              emissive={nightMode ? "#15223B" : "#FFF3D1"}
+              emissiveIntensity={nightMode ? 0.85 : 0.45}
+              roughness={0.2}
+            />
           </mesh>
-          <mesh castShadow position={[0.28, 0.035, 0.08]}>
-            <boxGeometry args={[0.045, 0.04, 0.56]} />
-            <meshStandardMaterial color="#BDC5D2" metalness={0.55} roughness={0.28} />
+          {/* Crisp Architectural Mullions */}
+          <mesh position={[0, 0, 0.05]}>
+            <boxGeometry args={[0.05, 2.65, 0.03]} />
+            <meshStandardMaterial color={steelTone} />
           </mesh>
-          <mesh castShadow position={[-0.28, 0.3, -0.17]}>
-            <cylinderGeometry args={[0.025, 0.025, 0.54, 12]} />
-            <meshStandardMaterial color="#BDC5D2" metalness={0.6} roughness={0.26} />
+          <mesh position={[0, 0.35, 0.05]}>
+            <boxGeometry args={[2.4, 0.05, 0.03]} />
+            <meshStandardMaterial color={steelTone} />
           </mesh>
-          <mesh castShadow position={[0.28, 0.3, -0.17]}>
-            <cylinderGeometry args={[0.025, 0.025, 0.54, 12]} />
-            <meshStandardMaterial color="#BDC5D2" metalness={0.6} roughness={0.26} />
+          {/* Gold Horizon Sun / Moon Accent */}
+          <mesh position={[0.62, 0.88, 0.045]}>
+            <boxGeometry args={[0.24, 0.24, 0.01]} />
+            <meshStandardMaterial
+              color={goldTone}
+              emissive={goldTone}
+              emissiveIntensity={nightMode ? 0.9 : 0.35}
+            />
           </mesh>
-          {/* Seat & backrest */}
-          <RoundedBox
-            castShadow
-            position={[0, 0.58, 0.02]}
-            args={[0.68, 0.1, 0.64]}
-            radius={0.045}
-            smoothness={4}
-          >
-            <meshStandardMaterial color="#F8F4EC" roughness={0.5} />
-          </RoundedBox>
-          <RoundedBox
-            castShadow
-            position={[0, 0.96, 0.28]}
-            rotation={[0.08, 0, 0]}
-            args={[0.68, 0.68, 0.1]}
-            radius={0.045}
-            smoothness={4}
-          >
-            <meshStandardMaterial color="#F8F4EC" roughness={0.5} />
-          </RoundedBox>
         </group>
 
-        {/* ── Stylized 3D Clay Developer Character (Darren) ── */}
-        <group position={[0.18, 0, 0.45]}>
-          <RoundedBox
-            castShadow
-            position={[0, 0.96, 0]}
-            args={[0.48, 0.54, 0.3]}
-            radius={0.12}
-            smoothness={4}
-          >
-            <meshStandardMaterial color="#323844" roughness={0.62} />
-          </RoundedBox>
-          {/* Short sleeves */}
-          <mesh castShadow position={[-0.26, 1.07, -0.04]} rotation={[0.5, 0, 0.4]}>
-            <capsuleGeometry args={[0.085, 0.12, 8, 14]} />
-            <meshStandardMaterial color="#323844" roughness={0.62} />
+        {/* Overhead Architectural Track Light Bar */}
+        <group position={[0.45, 3.5, -1.05]}>
+          <mesh>
+            <boxGeometry args={[4.4, 0.05, 0.05]} />
+            <meshStandardMaterial color={steelTone} metalness={0.5} roughness={0.3} />
           </mesh>
-          <mesh castShadow position={[0.26, 1.07, -0.04]} rotation={[0.5, 0, -0.4]}>
-            <capsuleGeometry args={[0.085, 0.12, 8, 14]} />
-            <meshStandardMaterial color="#323844" roughness={0.62} />
+          {[-1.5, 0.1, 1.6].map((x) => (
+            <group key={x} position={[x, -0.09, 0]} rotation={[0.35, 0, 0]}>
+              <mesh>
+                <cylinderGeometry args={[0.045, 0.06, 0.14, 12]} />
+                <meshStandardMaterial color={steelTone} metalness={0.4} roughness={0.35} />
+              </mesh>
+              <mesh position={[0, -0.075, 0]}>
+                <cylinderGeometry args={[0.04, 0.04, 0.015, 12]} />
+                <meshStandardMaterial
+                  color={goldTone}
+                  emissive={goldTone}
+                  emissiveIntensity={nightMode ? 1.2 : 0.5}
+                />
+              </mesh>
+            </group>
+          ))}
+        </group>
+
+        {/* Architectural Woven Area Rug under Desk */}
+        <mesh receiveShadow position={[-0.45, 0.01, 0.05]}>
+          <boxGeometry args={[3.2, 0.02, 2.3]} />
+          <meshStandardMaterial color={nightMode ? "#262621" : "#E5DFD2"} roughness={0.95} />
+        </mesh>
+        <mesh position={[-0.45, 0.022, 1.18]}>
+          <boxGeometry args={[3.2, 0.006, 0.05]} />
+          <meshStandardMaterial color={goldTone} roughness={0.7} />
+        </mesh>
+
+        {/* ═══ MAIN ARCHITECTURAL DRAFTING & DEV DESK ═══ */}
+        <group position={[-0.45, 0, -0.65]}>
+          {/* Walnut Desk Top */}
+          <mesh castShadow receiveShadow position={[0, 0.88, 0]}>
+            <boxGeometry args={[2.5, 0.07, 1.02]} />
+            <meshStandardMaterial color={walnutTone} roughness={0.55} />
           </mesh>
-          {/* Neck */}
-          <mesh castShadow position={[0, 1.25, 0]}>
-            <cylinderGeometry args={[0.085, 0.095, 0.14, 16]} />
-            <meshStandardMaterial color="#F2C6A5" roughness={0.58} />
+          {/* Steel Hairline Edge Frame Legs */}
+          {[-1.18, 1.18].map((lx) => (
+            <group key={lx} position={[lx, 0.44, 0]}>
+              <mesh castShadow position={[0, 0, -0.45]}>
+                <boxGeometry args={[0.05, 0.88, 0.05]} />
+                <meshStandardMaterial color={steelTone} metalness={0.4} roughness={0.4} />
+              </mesh>
+              <mesh castShadow position={[0, 0, 0.45]}>
+                <boxGeometry args={[0.05, 0.88, 0.05]} />
+                <meshStandardMaterial color={steelTone} metalness={0.4} roughness={0.4} />
+              </mesh>
+              <mesh position={[0, -0.41, 0]}>
+                <boxGeometry args={[0.05, 0.04, 0.94]} />
+                <meshStandardMaterial color={steelTone} metalness={0.4} roughness={0.4} />
+              </mesh>
+            </group>
+          ))}
+
+          {/* Dark Felt Architectural Desk Mat */}
+          <mesh receiveShadow position={[0.02, 0.92, 0.14]}>
+            <boxGeometry args={[1.38, 0.012, 0.52]} />
+            <meshStandardMaterial color="#1F1F1C" roughness={0.95} />
           </mesh>
-          {/* Head Group */}
-          <group ref={headRef} position={[0, 1.54, -0.02]}>
+
+          {/* Minimalist Mechanical Keyboard + Gold Escape Key */}
+          <group position={[-0.08, 0.94, 0.18]}>
             <mesh castShadow>
-              <sphereGeometry args={[0.275, 24, 24]} />
-              <meshStandardMaterial color="#F3C8A8" roughness={0.56} />
+              <boxGeometry args={[0.54, 0.026, 0.19]} />
+              <meshStandardMaterial color="#2A2A26" roughness={0.5} />
             </mesh>
-            <mesh position={[-0.265, -0.02, 0]}>
-              <sphereGeometry args={[0.056, 12, 12]} />
-              <meshStandardMaterial color="#F0C19E" roughness={0.56} />
+            <mesh position={[0, 0.018, 0]}>
+              <boxGeometry args={[0.5, 0.012, 0.15]} />
+              <meshStandardMaterial color="#E9E4D8" roughness={0.6} />
             </mesh>
-            <mesh position={[0.265, -0.02, 0]}>
-              <sphereGeometry args={[0.056, 12, 12]} />
-              <meshStandardMaterial color="#F0C19E" roughness={0.56} />
-            </mesh>
-            {/* Sculpted clay hair */}
-            <mesh castShadow position={[0, 0.06, 0.04]} scale={[1.07, 1.03, 1.09]}>
-              <sphereGeometry
-                args={[0.268, 24, 24, 0, Math.PI * 2, 0, Math.PI * 0.7]}
-              />
-              <meshStandardMaterial color="#4D372B" roughness={0.7} />
-            </mesh>
-            <mesh castShadow position={[0, -0.02, 0.14]}>
-              <sphereGeometry args={[0.225, 18, 18]} />
-              <meshStandardMaterial color="#4D372B" roughness={0.7} />
-            </mesh>
-            <mesh
-              castShadow
-              position={[0.05, 0.29, 0.02]}
-              rotation={[0.2, 0.3, -0.38]}
-            >
-              <coneGeometry args={[0.07, 0.14, 12]} />
-              <meshStandardMaterial color="#4D372B" roughness={0.7} />
-            </mesh>
-            <mesh
-              castShadow
-              position={[-0.08, 0.26, 0.08]}
-              rotation={[-0.1, -0.2, 0.42]}
-            >
-              <coneGeometry args={[0.058, 0.12, 12]} />
-              <meshStandardMaterial color="#4D372B" roughness={0.7} />
+            <mesh position={[-0.23, 0.022, -0.055]}>
+              <boxGeometry args={[0.032, 0.014, 0.032]} />
+              <meshStandardMaterial color={goldTone} roughness={0.4} />
             </mesh>
           </group>
 
-          {/* Arms */}
-          <mesh
-            ref={leftArmRef}
-            castShadow
-            position={[-0.24, 0.99, -0.22]}
-            rotation={[1.18, 0.25, 0.18]}
-          >
-            <capsuleGeometry args={[0.07, 0.3, 8, 16]} />
-            <meshStandardMaterial color="#F2C6A5" roughness={0.56} />
-          </mesh>
-          <mesh
-            ref={rightArmRef}
-            castShadow
-            position={[0.28, 0.99, -0.22]}
-            rotation={[1.2, -0.28, -0.18]}
-          >
-            <capsuleGeometry args={[0.07, 0.32, 8, 16]} />
-            <meshStandardMaterial color="#F2C6A5" roughness={0.56} />
+          {/* Wireless Mouse */}
+          <mesh castShadow position={[0.36, 0.94, 0.18]}>
+            <boxGeometry args={[0.08, 0.026, 0.13]} />
+            <meshStandardMaterial color="#2A2A26" roughness={0.4} />
           </mesh>
 
-          {/* Legs + White Sneakers */}
-          <mesh
-            castShadow
-            position={[-0.13, 0.56, -0.22]}
-            rotation={[Math.PI / 2, 0, 0]}
-          >
-            <capsuleGeometry args={[0.09, 0.28, 8, 16]} />
-            <meshStandardMaterial color="#2C384E" roughness={0.72} />
-          </mesh>
-          <mesh
-            castShadow
-            position={[0.13, 0.56, -0.22]}
-            rotation={[Math.PI / 2, 0, 0]}
-          >
-            <capsuleGeometry args={[0.09, 0.28, 8, 16]} />
-            <meshStandardMaterial color="#2C384E" roughness={0.72} />
-          </mesh>
-          <mesh castShadow position={[-0.13, 0.32, -0.34]}>
-            <capsuleGeometry args={[0.08, 0.32, 8, 16]} />
-            <meshStandardMaterial color="#2C384E" roughness={0.72} />
-          </mesh>
-          <mesh castShadow position={[0.13, 0.32, -0.34]}>
-            <capsuleGeometry args={[0.08, 0.32, 8, 16]} />
-            <meshStandardMaterial color="#2C384E" roughness={0.72} />
-          </mesh>
-          <RoundedBox
-            castShadow
-            position={[-0.13, 0.09, -0.4]}
-            args={[0.16, 0.12, 0.26]}
-            radius={0.05}
-            smoothness={4}
-          >
-            <meshStandardMaterial color="#F5F2EB" roughness={0.48} />
-          </RoundedBox>
-          <RoundedBox
-            castShadow
-            position={[0.13, 0.09, -0.4]}
-            args={[0.16, 0.12, 0.26]}
-            radius={0.05}
-            smoothness={4}
-          >
-            <meshStandardMaterial color="#F5F2EB" roughness={0.48} />
-          </RoundedBox>
-        </group>
-
-        {/* ── Dual Monitors (Clickable!) ── */}
-        <group
-          position={[-0.38, 1.38, -0.5]}
-          rotation={[0, 0.26, 0]}
-          onPointerOver={() => {
-            setHoveredItem("projects-monitor");
-            document.body.style.cursor = "pointer";
-          }}
-          onPointerOut={() => {
-            setHoveredItem(null);
-            document.body.style.cursor = "auto";
-          }}
-          onClick={(e) => {
-            e.stopPropagation();
-            soundEngine.playPop(540);
-            onDiscoverProp("left-monitor");
-            onJumpProjects();
-          }}
-        >
-          <mesh castShadow position={[0, -0.36, -0.05]}>
-            <boxGeometry args={[0.12, 0.18, 0.06]} />
-            <meshStandardMaterial color="#3A404D" roughness={0.5} />
-          </mesh>
-          <RoundedBox
-            castShadow
-            position={[0, -0.43, 0]}
-            args={[0.38, 0.035, 0.24]}
-            radius={0.015}
-          >
-            <meshStandardMaterial color="#3A404D" roughness={0.5} />
-          </RoundedBox>
-          <RoundedBox
-            castShadow
-            args={[1.08, 0.72, 0.075]}
-            radius={0.05}
-            smoothness={4}
-          >
-            <meshStandardMaterial
-              color={hoveredItem === "projects-monitor" ? "#5A6780" : "#3E4554"}
-              roughness={0.44}
-            />
-          </RoundedBox>
-          <mesh position={[0, 0, 0.04]}>
-            <planeGeometry args={[0.96, 0.6]} />
-            <meshStandardMaterial
-              map={leftScreenTex}
-              emissive="#FFFFFF"
-              emissiveMap={leftScreenTex}
-              emissiveIntensity={nightMode ? 0.55 : 0.2}
-              roughness={0.25}
-            />
-          </mesh>
-          {hoveredItem === "projects-monitor" && (
-            <Html position={[0, 0.48, 0]} center distanceFactor={6}>
-              <div className="pointer-events-none whitespace-nowrap rounded-full bg-[#1B2436] px-3 py-1 text-[11px] font-bold text-[#FBF5EA] shadow-lg">
-                View Projects →
-              </div>
-            </Html>
-          )}
-        </group>
-
-        <group
-          position={[0.66, 1.38, -0.46]}
-          rotation={[0, -0.14, 0]}
-          onPointerOver={() => {
-            setHoveredItem("code-monitor");
-            document.body.style.cursor = "pointer";
-          }}
-          onPointerOut={() => {
-            setHoveredItem(null);
-            document.body.style.cursor = "auto";
-          }}
-          onClick={(e) => {
-            e.stopPropagation();
-            soundEngine.playPop(620);
-            onDiscoverProp("right-monitor");
-            onInspectCode();
-          }}
-        >
-          <mesh castShadow position={[0, -0.36, -0.05]}>
-            <boxGeometry args={[0.12, 0.18, 0.06]} />
-            <meshStandardMaterial color="#3A404D" roughness={0.5} />
-          </mesh>
-          <RoundedBox
-            castShadow
-            position={[0, -0.43, 0]}
-            args={[0.42, 0.035, 0.24]}
-            radius={0.015}
-          >
-            <meshStandardMaterial color="#3A404D" roughness={0.5} />
-          </RoundedBox>
-          <RoundedBox
-            castShadow
-            args={[1.18, 0.76, 0.08]}
-            radius={0.05}
-            smoothness={4}
-          >
-            <meshStandardMaterial
-              color={hoveredItem === "code-monitor" ? "#5A6780" : "#383F4D"}
-              roughness={0.44}
-            />
-          </RoundedBox>
-          <mesh position={[0, 0, 0.043]}>
-            <planeGeometry args={[1.06, 0.64]} />
-            <meshStandardMaterial
-              map={rightScreenTex}
-              emissive="#FFFFFF"
-              emissiveMap={rightScreenTex}
-              emissiveIntensity={nightMode ? 0.68 : 0.3}
-              roughness={0.22}
-            />
-          </mesh>
-          {hoveredItem === "code-monitor" && (
-            <Html position={[0, 0.5, 0]} center distanceFactor={6}>
-              <div className="pointer-events-none whitespace-nowrap rounded-full bg-[#1B2436] px-3 py-1 text-[11px] font-bold text-[#F8BE43] shadow-lg">
-                Inspect portfolio.js
-              </div>
-            </Html>
-          )}
-        </group>
-
-        {/* Keyboard (with tiny keycap bar) & Mouse */}
-        <group position={[0.3, 1.005, -0.02]}>
-          <RoundedBox castShadow args={[0.64, 0.036, 0.24]} radius={0.014}>
-            <meshStandardMaterial color="#3A404E" roughness={0.52} />
-          </RoundedBox>
-          <RoundedBox position={[0, 0.022, 0]} args={[0.56, 0.014, 0.18]} radius={0.006}>
-            <meshStandardMaterial color="#50586A" roughness={0.55} />
-          </RoundedBox>
-        </group>
-        <RoundedBox
-          castShadow
-          position={[0.78, 1.008, 0.04]}
-          args={[0.13, 0.036, 0.18]}
-          radius={0.036}
-        >
-          <meshStandardMaterial color="#E9E4DB" roughness={0.42} />
-        </RoundedBox>
-
-        {/* ── Desk Props (Left Return: Succulent, Penguin, Pencil Cup, Coffee Mug) ── */}
-        <group position={[-1.02, 1.06, 0.28]}>
-          <mesh castShadow>
-            <cylinderGeometry args={[0.088, 0.07, 0.15, 18]} />
-            <meshStandardMaterial color="#D67C4E" roughness={0.72} />
-          </mesh>
-          {[0, 1.25, 2.5, 3.75, 5.0].map((ang, i) => (
-            <mesh
-              key={i}
-              castShadow
-              position={[Math.cos(ang) * 0.042, 0.11, Math.sin(ang) * 0.042]}
-              rotation={[0.45, ang, 0]}
-            >
-              <sphereGeometry args={[0.05, 10, 10]} />
-              <meshStandardMaterial color="#67B36E" roughness={0.56} />
-            </mesh>
-          ))}
-        </group>
-
-        {/* Cute Clickable Penguin Figurine (with crisp eyes!) */}
-        <group
-          ref={penguinRef}
-          position={[-0.78, 1.08, 0.16]}
-          rotation={[0, 0.45, 0]}
-          onPointerOver={() => {
-            setHoveredItem("penguin");
-            document.body.style.cursor = "pointer";
-          }}
-          onPointerOut={() => {
-            setHoveredItem(null);
-            document.body.style.cursor = "auto";
-          }}
-          onClick={(e) => {
-            e.stopPropagation();
-            penguinBounceRef.current = 1;
-            soundEngine.playPenguinChirp();
-            onDiscoverProp("penguin");
-            onNotify("Noot noot! Debugging companion approves.");
-          }}
-        >
-          <mesh castShadow scale={[0.92, 1.18, 0.88]}>
-            <sphereGeometry args={[0.12, 18, 18]} />
-            <meshStandardMaterial color="#2A313D" roughness={0.48} />
-          </mesh>
-          <mesh position={[0, -0.015, 0.068]} scale={[0.74, 0.92, 0.52]}>
-            <sphereGeometry args={[0.104, 16, 16]} />
-            <meshStandardMaterial color="#FFFDF8" roughness={0.48} />
-          </mesh>
-          {/* Eyes */}
-          <mesh position={[-0.036, 0.062, 0.095]}>
-            <sphereGeometry args={[0.015, 10, 10]} />
-            <meshStandardMaterial color="#111622" roughness={0.2} />
-          </mesh>
-          <mesh position={[0.036, 0.062, 0.095]}>
-            <sphereGeometry args={[0.015, 10, 10]} />
-            <meshStandardMaterial color="#111622" roughness={0.2} />
-          </mesh>
-          {/* Beak */}
-          <mesh position={[0, 0.032, 0.122]} rotation={[Math.PI / 2, 0, 0]}>
-            <coneGeometry args={[0.026, 0.058, 10]} />
-            <meshStandardMaterial color="#F59E2D" roughness={0.44} />
-          </mesh>
-          {/* Feet */}
-          <mesh position={[-0.048, -0.105, 0.04]}>
-            <sphereGeometry args={[0.034, 10, 10]} />
-            <meshStandardMaterial color="#F59E2D" roughness={0.48} />
-          </mesh>
-          <mesh position={[0.048, -0.105, 0.04]}>
-            <sphereGeometry args={[0.034, 10, 10]} />
-            <meshStandardMaterial color="#F59E2D" roughness={0.48} />
-          </mesh>
-          {hoveredItem === "penguin" && (
-            <Html position={[0, 0.27, 0]} center distanceFactor={6}>
-              <div className="pointer-events-none whitespace-nowrap rounded-full bg-[#1B2436] px-2.5 py-0.5 text-[10px] font-bold text-[#FBF5EA]">
-                Boop me! 🐧
-              </div>
-            </Html>
-          )}
-        </group>
-
-        {/* Pencil Cup */}
-        <group position={[-0.66, 1.07, -0.1]}>
-          <mesh castShadow>
-            <cylinderGeometry args={[0.076, 0.066, 0.17, 16]} />
-            <meshStandardMaterial color="#E0BA8E" roughness={0.68} />
-          </mesh>
-          {[
-            { pos: [-0.02, 0.12, 0.01], rot: [0.1, 0, 0.18], col: "#F4C244" },
-            { pos: [0.02, 0.13, -0.01], rot: [-0.12, 0, -0.15], col: "#E86C5C" },
-            { pos: [0, 0.12, 0.02], rot: [0.15, 0, -0.06], col: "#4F83DF" },
-          ].map((pen, i) => (
-            <mesh
-              key={i}
-              castShadow
-              position={pen.pos as [number, number, number]}
-              rotation={pen.rot as [number, number, number]}
-            >
-              <cylinderGeometry args={[0.013, 0.013, 0.23, 8]} />
-              <meshStandardMaterial color={pen.col} roughness={0.48} />
-            </mesh>
-          ))}
-        </group>
-
-        {/* Interactive Coffee Mug + Animated Steam */}
-        <group
-          position={[-0.56, 1.06, 0.44]}
-          onPointerOver={() => {
-            setHoveredItem("coffee");
-            document.body.style.cursor = "pointer";
-          }}
-          onPointerOut={() => {
-            setHoveredItem(null);
-            document.body.style.cursor = "auto";
-          }}
-          onClick={(e) => {
-            e.stopPropagation();
-            coffeeBoostRef.current = 1;
-            soundEngine.playPop(510);
-            onDiscoverProp("coffee");
-            onNotify("Fresh brewed studio coffee ☕ — +10 coding speed!");
-          }}
-        >
-          <mesh castShadow>
-            <cylinderGeometry args={[0.08, 0.074, 0.15, 18]} />
-            <meshStandardMaterial color="#FAF4E8" roughness={0.4} />
-          </mesh>
-          <mesh position={[0, 0.07, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <circleGeometry args={[0.067, 16]} />
-            <meshStandardMaterial color="#6F4428" roughness={0.24} />
-          </mesh>
-          <mesh position={[0.078, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-            <torusGeometry args={[0.042, 0.014, 10, 16, Math.PI]} />
-            <meshStandardMaterial color="#FAF4E8" roughness={0.4} />
-          </mesh>
-          <CoffeeSteam position={[0, 0.11, 0]} boostRef={coffeeBoostRef} />
-          {hoveredItem === "coffee" && (
-            <Html position={[0, 0.28, 0]} center distanceFactor={6}>
-              <div className="pointer-events-none whitespace-nowrap rounded-full bg-[#1B2436] px-2.5 py-0.5 text-[10px] font-bold text-[#FBF5EA]">
-                Fresh brew ☕
-              </div>
-            </Html>
-          )}
-        </group>
-
-        {/* ── Clickable Desk Lamp (Toggles Daylight ↔ Cozy Night Mode!) ── */}
-        <group
-          position={[1.18, 1.0, 0.12]}
-          rotation={[0, -0.5, 0]}
-          onPointerOver={() => {
-            setHoveredItem("lamp");
-            document.body.style.cursor = "pointer";
-          }}
-          onPointerOut={() => {
-            setHoveredItem(null);
-            document.body.style.cursor = "auto";
-          }}
-          onClick={(e) => {
-            e.stopPropagation();
-            onDiscoverProp("lamp");
-            onToggleNightMode();
-          }}
-        >
-          <mesh castShadow position={[0, 0.02, 0]}>
-            <cylinderGeometry args={[0.11, 0.125, 0.04, 18]} />
-            <meshStandardMaterial color="#D6AD80" roughness={0.64} />
-          </mesh>
-          <mesh castShadow position={[-0.03, 0.16, 0]} rotation={[0, 0, 0.25]}>
-            <cylinderGeometry args={[0.017, 0.017, 0.28, 10]} />
-            <meshStandardMaterial color="#D6AD80" roughness={0.6} />
-          </mesh>
-          <mesh castShadow position={[0.01, 0.3, 0]} rotation={[0, 0, -0.45]}>
-            <cylinderGeometry args={[0.016, 0.016, 0.22, 10]} />
-            <meshStandardMaterial color="#D6AD80" roughness={0.6} />
-          </mesh>
-          <mesh castShadow position={[0.1, 0.33, 0]} rotation={[0, 0, -0.65]}>
-            <coneGeometry args={[0.125, 0.165, 20]} />
-            <meshStandardMaterial
-              color="#E7BA78"
-              emissive={nightMode ? "#FFAE34" : "#000000"}
-              emissiveIntensity={nightMode ? 0.6 : 0}
-              roughness={0.42}
-            />
-          </mesh>
-          <mesh position={[0.12, 0.28, 0]}>
-            <sphereGeometry args={[0.048, 14, 14]} />
-            <meshStandardMaterial
-              color="#FFF2C2"
-              emissive="#FFBE42"
-              emissiveIntensity={nightMode ? 2.6 : 0.45}
-            />
-          </mesh>
-          {/* Warm translucent light cone when Night Lamp is active */}
-          {nightMode && (
-            <mesh position={[0.24, 0.14, 0]} rotation={[0, 0, -0.65]}>
-              <coneGeometry args={[0.34, 0.55, 20, 1, true]} />
-              <meshBasicMaterial
-                color="#FFD074"
-                transparent
-                opacity={0.14}
-                side={THREE.DoubleSide}
-                depthWrite={false}
-              />
-            </mesh>
-          )}
-          {hoveredItem === "lamp" && (
-            <Html position={[0.08, 0.54, 0]} center distanceFactor={6}>
-              <div className="pointer-events-none whitespace-nowrap rounded-full bg-[#1B2436] px-3 py-1 text-[11px] font-bold text-[#F8BE43] shadow-lg">
-                {nightMode ? "Switch to Day Studio ☀️" : "Switch to Night Lamp 💡"}
-              </div>
-            </Html>
-          )}
-        </group>
-
-        {/* ── Clickable Orange Mini Speaker + Animated Woofer + Floating Music Notes ── */}
-        <group
-          position={[1.48, 1.13, 0.12]}
-          rotation={[0, -0.35, 0]}
-          onPointerOver={() => {
-            setHoveredItem("speaker");
-            document.body.style.cursor = "pointer";
-          }}
-          onPointerOut={() => {
-            setHoveredItem(null);
-            document.body.style.cursor = "auto";
-          }}
-          onClick={(e) => {
-            e.stopPropagation();
-            onDiscoverProp("speaker");
-            onToggleMusic();
-          }}
-        >
-          <RoundedBox castShadow args={[0.25, 0.29, 0.21]} radius={0.048}>
-            <meshStandardMaterial color="#F29B38" roughness={0.46} />
-          </RoundedBox>
-          <RoundedBox
-            position={[0, 0, 0.092]}
-            args={[0.185, 0.225, 0.036]}
-            radius={0.025}
-          >
-            <meshStandardMaterial color="#FAF4E8" roughness={0.48} />
-          </RoundedBox>
-          <mesh
-            ref={wooferRef}
-            position={[0, -0.025, 0.115]}
-            rotation={[Math.PI / 2, 0, 0]}
-          >
-            <cylinderGeometry args={[0.062, 0.062, 0.022, 20]} />
-            <meshStandardMaterial color="#38404F" roughness={0.45} />
-          </mesh>
-          <mesh position={[0, 0.068, 0.115]} rotation={[Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[0.024, 0.024, 0.022, 16]} />
-            <meshStandardMaterial color="#38404F" roughness={0.45} />
-          </mesh>
-          <MusicNotes active={musicPlaying} position={[0.08, 0.22, 0]} />
-          {hoveredItem === "speaker" && (
-            <Html position={[0, 0.35, 0]} center distanceFactor={6}>
-              <div className="pointer-events-none whitespace-nowrap rounded-full bg-[#F58216] px-3 py-1 text-[11px] font-bold text-white shadow-lg">
-                {musicPlaying ? "Pause Studio Lo-Fi ❚❚" : "Play Studio Lo-Fi ♫"}
-              </div>
-            </Html>
-          )}
-        </group>
-
-        {/* ── Wall Shelf (Books, Clickable Gold Trophy, Mini Plant) ── */}
-        <group position={[-0.78, 2.08, -1.36]}>
-          <RoundedBox castShadow args={[0.98, 0.075, 0.3]} radius={0.025}>
-            <meshStandardMaterial color="#DBB68A" roughness={0.66} />
-          </RoundedBox>
-          {[
-            { x: -0.34, h: 0.36, col: "#5D8CE0" },
-            { x: -0.24, h: 0.33, col: "#F6BE54" },
-            { x: -0.14, h: 0.38, col: "#EE765E" },
-          ].map((b, i) => (
-            <RoundedBox
-              key={i}
-              castShadow
-              position={[b.x, 0.04 + b.h / 2, 0]}
-              args={[0.086, b.h, 0.22]}
-              radius={0.018}
-            >
-              <meshStandardMaterial color={b.col} roughness={0.52} />
-            </RoundedBox>
-          ))}
-          {/* Clickable Gold Trophy */}
+          {/* ── CLICKABLE 1: Primary Ultrawide Monitor (SENN Storefront) ── */}
           <group
-            ref={trophyRef}
-            position={[0.1, 0.05, 0]}
-            onPointerOver={() => {
-              setHoveredItem("trophy");
-              document.body.style.cursor = "pointer";
+            position={[-0.06, 1.38, -0.24]}
+            onPointerOver={(e) => {
+              e.stopPropagation();
+              setHovered("senn-monitor");
             }}
-            onPointerOut={() => {
-              setHoveredItem(null);
-              document.body.style.cursor = "auto";
-            }}
+            onPointerOut={() => setHovered(null)}
             onClick={(e) => {
               e.stopPropagation();
-              trophySpinRef.current = 1;
-              soundEngine.playTrophyChime();
-              onDiscoverProp("trophy");
-              onNotify("BS IT Builder ★ Shipping clean, interactive web apps!");
+              openProjectOrJump("senn-ecommerce", "SENN Marketplace");
             }}
           >
-            <mesh castShadow position={[0, 0.03, 0]}>
-              <boxGeometry args={[0.14, 0.06, 0.14]} />
-              <meshStandardMaterial color="#8A5E3B" roughness={0.65} />
+            {/* Stand */}
+            <mesh position={[0, -0.36, -0.03]}>
+              <boxGeometry args={[0.06, 0.28, 0.04]} />
+              <meshStandardMaterial color={steelTone} metalness={0.5} roughness={0.35} />
             </mesh>
-            <mesh castShadow position={[0, 0.12, 0]}>
-              <cylinderGeometry args={[0.024, 0.036, 0.12, 12]} />
-              <meshStandardMaterial color="#F6BE3D" metalness={0.48} roughness={0.26} />
+            <mesh position={[0, -0.46, 0.01]}>
+              <boxGeometry args={[0.36, 0.02, 0.22]} />
+              <meshStandardMaterial color={steelTone} metalness={0.5} roughness={0.35} />
             </mesh>
-            <mesh castShadow position={[0, 0.23, 0]}>
-              <cylinderGeometry args={[0.098, 0.052, 0.155, 18]} />
-              <meshStandardMaterial color="#F6BE3D" metalness={0.48} roughness={0.26} />
-            </mesh>
-            {/* Trophy handles */}
-            <mesh position={[-0.095, 0.23, 0]} rotation={[0, 0, Math.PI / 2]}>
-              <torusGeometry args={[0.036, 0.01, 8, 14, Math.PI]} />
-              <meshStandardMaterial color="#F6BE3D" metalness={0.48} roughness={0.26} />
-            </mesh>
-            <mesh position={[0.095, 0.23, 0]} rotation={[0, 0, -Math.PI / 2]}>
-              <torusGeometry args={[0.036, 0.01, 8, 14, Math.PI]} />
-              <meshStandardMaterial color="#F6BE3D" metalness={0.48} roughness={0.26} />
-            </mesh>
-            {hoveredItem === "trophy" && (
-              <Html position={[0, 0.44, 0]} center distanceFactor={6}>
-                <div className="pointer-events-none whitespace-nowrap rounded-full bg-[#1B2436] px-2.5 py-0.5 text-[10px] font-bold text-[#F8BE43]">
-                  Spin Trophy ★
-                </div>
-              </Html>
-            )}
-          </group>
-          {/* Mini shelf cactus */}
-          <group position={[0.35, 0.1, 0]}>
+            {/* Thin Bezel Body */}
             <mesh castShadow>
-              <cylinderGeometry args={[0.066, 0.056, 0.11, 14]} />
-              <meshStandardMaterial color="#F3EFE6" roughness={0.48} />
+              <boxGeometry args={[1.18, 0.64, 0.04]} />
+              <meshStandardMaterial
+                color={hovered === "senn-monitor" ? goldTone : steelTone}
+                roughness={0.35}
+              />
             </mesh>
-            <mesh castShadow position={[0, 0.095, 0]}>
-              <sphereGeometry args={[0.07, 12, 12]} />
-              <meshStandardMaterial color="#67B36E" roughness={0.58} />
+            {/* Crisp Live SENN Screen */}
+            <mesh position={[0, 0, 0.023]}>
+              <planeGeometry args={[1.12, 0.58]} />
+              <meshStandardMaterial
+                map={sennScreenTex}
+                emissiveMap={sennScreenTex}
+                emissive="#FFFFFF"
+                emissiveIntensity={nightMode ? 0.55 : 0.22}
+                roughness={0.25}
+              />
             </mesh>
+            {hovered === "senn-monitor" && (
+              <StudioTag text="01 · INSPECT SENN MARKETPLACE" position={[0, 0.48, 0]} />
+            )}
           </group>
-        </group>
 
-        {/* ── Wall Corkboard with Clickable GitHub, Discord & Sticky Notes ── */}
-        <group position={[0.82, 2.38, -1.46]}>
-          <RoundedBox castShadow args={[1.94, 1.2, 0.09]} radius={0.06}>
-            <meshStandardMaterial color="#D5B184" roughness={0.66} />
-          </RoundedBox>
-          <RoundedBox position={[0, 0, 0.025]} args={[1.78, 1.04, 0.06]} radius={0.03}>
-            <meshStandardMaterial color="#C59A6C" roughness={0.92} />
-          </RoundedBox>
-
-          {/* Wireframe Sketch + Pin */}
-          <mesh position={[-0.48, 0.12, 0.062]} rotation={[0, 0, 0.05]}>
-            <planeGeometry args={[0.42, 0.46]} />
-            <meshStandardMaterial map={wireframeTex} roughness={0.75} />
-          </mesh>
-          <mesh position={[-0.48, 0.32, 0.08]}>
-            <sphereGeometry args={[0.03, 12, 12]} />
-            <meshStandardMaterial color="#F5B82E" roughness={0.35} />
-          </mesh>
-
-          {/* Interactive Live Guestbook Sticky Note */}
-          <mesh
-            position={[0.16, 0.18, 0.064]}
-            rotation={[0, 0, -0.06]}
+          {/* ── CLICKABLE 2: Vertical Code Monitor (Code Inspector / Typing Game) ── */}
+          <group
+            position={[0.78, 1.4, -0.14]}
+            rotation={[0, -0.34, 0]}
+            onPointerOver={(e) => {
+              e.stopPropagation();
+              setHovered("code-monitor");
+            }}
+            onPointerOut={() => setHovered(null)}
             onClick={(e) => {
               e.stopPropagation();
-              soundEngine.playPop(580);
-              onDiscoverProp("corkboard");
-              onOpenGuestbook();
-            }}
-            onPointerOver={() => {
-              setHoveredItem("sticky-note");
-              document.body.style.cursor = "pointer";
-            }}
-            onPointerOut={() => {
-              setHoveredItem(null);
-              document.body.style.cursor = "auto";
+              soundEngine.playPop(600);
+              onDiscoverProp("right-monitor");
+              onInspectCode();
             }}
           >
-            <planeGeometry args={[0.35, 0.35]} />
-            <meshStandardMaterial map={noteTex} roughness={0.75} />
-            {hoveredItem === "sticky-note" && (
-              <Html position={[0, 0.25, 0.05]} center distanceFactor={6}>
-                <div className="pointer-events-none whitespace-nowrap rounded-full bg-[#1B2436] px-2.5 py-0.5 text-[10px] font-bold text-[#F8BE43]">
-                  Pin a Note 📌
-                </div>
-              </Html>
+            <mesh position={[0, -0.38, -0.02]}>
+              <boxGeometry args={[0.05, 0.24, 0.04]} />
+              <meshStandardMaterial color={steelTone} />
+            </mesh>
+            <mesh position={[0, -0.48, 0]}>
+              <boxGeometry args={[0.24, 0.02, 0.2]} />
+              <meshStandardMaterial color={steelTone} />
+            </mesh>
+            <mesh castShadow>
+              <boxGeometry args={[0.48, 0.68, 0.038]} />
+              <meshStandardMaterial
+                color={hovered === "code-monitor" ? goldTone : steelTone}
+                roughness={0.35}
+              />
+            </mesh>
+            <mesh position={[0, 0, 0.021]}>
+              <planeGeometry args={[0.43, 0.63]} />
+              <meshStandardMaterial
+                map={codeScreenTex}
+                emissiveMap={codeScreenTex}
+                emissive="#FFFFFF"
+                emissiveIntensity={nightMode ? 0.65 : 0.25}
+                roughness={0.25}
+              />
+            </mesh>
+            {hovered === "code-monitor" && (
+              <StudioTag text="OPEN CODE INSPECTOR" position={[0, 0.48, 0]} />
             )}
-          </mesh>
-          <mesh position={[0.16, 0.33, 0.08]}>
-            <sphereGeometry args={[0.028, 12, 12]} />
-            <meshStandardMaterial color="#EF6B5B" roughness={0.35} />
-          </mesh>
+          </group>
 
-          {/* Coral Sticky Note */}
-          <mesh position={[-0.14, -0.22, 0.062]} rotation={[0, 0, 0.08]}>
-            <planeGeometry args={[0.31, 0.29]} />
-            <meshStandardMaterial color="#F7B385" roughness={0.78} />
-          </mesh>
+          {/* ── CLICKABLE 3: Architect Desk Lamp (Day/Night Toggle) ── */}
+          <group
+            position={[-0.96, 0.92, -0.22]}
+            onPointerOver={(e) => {
+              e.stopPropagation();
+              setHovered("lamp");
+            }}
+            onPointerOut={() => setHovered(null)}
+            onClick={(e) => {
+              e.stopPropagation();
+              onDiscoverProp("lamp");
+              onToggleNightMode();
+            }}
+          >
+            <mesh castShadow position={[0, 0.02, 0]}>
+              <boxGeometry args={[0.22, 0.04, 0.22]} />
+              <meshStandardMaterial color={steelTone} />
+            </mesh>
+            <mesh castShadow position={[-0.04, 0.28, -0.02]} rotation={[0, 0, 0.14]}>
+              <boxGeometry args={[0.035, 0.52, 0.035]} />
+              <meshStandardMaterial color={steelTone} />
+            </mesh>
+            <mesh castShadow position={[0.09, 0.56, 0.04]} rotation={[0.15, 0, -0.68]}>
+              <boxGeometry args={[0.03, 0.42, 0.03]} />
+              <meshStandardMaterial color={steelTone} />
+            </mesh>
+            {/* Gold Architectural Shade */}
+            <mesh castShadow position={[0.22, 0.56, 0.08]} rotation={[0.2, 0, -0.35]}>
+              <cylinderGeometry args={[0.08, 0.15, 0.15, 4]} />
+              <meshStandardMaterial
+                color={hovered === "lamp" ? "#FFF2A6" : goldTone}
+                emissive={nightMode ? goldTone : "#000000"}
+                emissiveIntensity={nightMode ? 0.55 : 0}
+                roughness={0.35}
+              />
+            </mesh>
+            {hovered === "lamp" && (
+              <StudioTag
+                text={nightMode ? "SWITCH TO DAY STUDIO" : "TOGGLE NIGHT LAMP"}
+                position={[0.18, 0.85, 0]}
+              />
+            )}
+          </group>
 
-          {/* Clickable GitHub Octocat Sticker */}
-          <mesh
-            position={[-0.56, -0.22, 0.068]}
-            rotation={[0, 0, -0.08]}
-            onPointerOver={() => {
-              setHoveredItem("github-pin");
-              document.body.style.cursor = "pointer";
+          {/* ── CLICKABLE 4: Studio Monitor Speaker (Lo-Fi Audio Toggle) ── */}
+          <group
+            position={[-0.95, 1.07, 0.25]}
+            rotation={[0, 0.32, 0]}
+            onPointerOver={(e) => {
+              e.stopPropagation();
+              setHovered("speaker");
             }}
-            onPointerOut={() => {
-              setHoveredItem(null);
-              document.body.style.cursor = "auto";
+            onPointerOut={() => setHovered(null)}
+            onClick={(e) => {
+              e.stopPropagation();
+              onDiscoverProp("speaker");
+              onToggleMusic();
             }}
+          >
+            <mesh castShadow>
+              <boxGeometry args={[0.24, 0.32, 0.22]} />
+              <meshStandardMaterial
+                color={hovered === "speaker" ? "#262622" : steelTone}
+                roughness={0.45}
+              />
+            </mesh>
+            <mesh ref={wooferRef} position={[0, -0.04, 0.112]}>
+              <cylinderGeometry args={[0.068, 0.068, 0.015, 20]} />
+              <meshStandardMaterial
+                color={goldTone}
+                roughness={0.3}
+                emissive={musicPlaying ? goldTone : "#000000"}
+                emissiveIntensity={musicPlaying ? 0.45 : 0}
+              />
+            </mesh>
+            <mesh position={[0, 0.09, 0.112]}>
+              <boxGeometry args={[0.055, 0.055, 0.012]} />
+              <meshStandardMaterial color="#5A7A9A" />
+            </mesh>
+            <AudioBars active={musicPlaying} position={[0, 0.18, 0]} />
+            {hovered === "speaker" && (
+              <StudioTag
+                text={musicPlaying ? "PAUSE STUDIO LO-FI" : "PLAY STUDIO LO-FI"}
+                position={[0, 0.42, 0]}
+              />
+            )}
+          </group>
+
+          {/* ── CLICKABLE 5: Ceramic Espresso Cup ── */}
+          <group
+            position={[0.72, 0.98, 0.26]}
+            onPointerOver={(e) => {
+              e.stopPropagation();
+              setHovered("coffee");
+            }}
+            onPointerOut={() => setHovered(null)}
             onClick={(e) => {
               e.stopPropagation();
               soundEngine.playPop(640);
-              onDiscoverProp("corkboard");
-              window.open(CONTACT_INFO.github, "_blank", "noopener,noreferrer");
+              onDiscoverProp("coffee");
+              coffeeBoostRef.current = 1.4;
+              onNotify("Fresh Kapeng Barako brewed — shipping mode activated!");
             }}
           >
-            <planeGeometry args={[0.35, 0.35]} />
-            <meshStandardMaterial map={githubTex} roughness={0.4} />
-            {hoveredItem === "github-pin" && (
-              <Html position={[0, 0.24, 0.05]} center distanceFactor={6}>
-                <div className="pointer-events-none whitespace-nowrap rounded-full bg-[#1B2436] px-2.5 py-0.5 text-[10px] font-bold text-white">
-                  GitHub ↗
-                </div>
-              </Html>
-            )}
+            <mesh castShadow>
+              <cylinderGeometry args={[0.055, 0.048, 0.11, 12]} />
+              <meshStandardMaterial color="#FBF9F4" roughness={0.35} />
+            </mesh>
+            <mesh position={[0, 0.052, 0]}>
+              <cylinderGeometry args={[0.046, 0.046, 0.01, 12]} />
+              <meshStandardMaterial color="#3B2314" roughness={0.3} />
+            </mesh>
+            <EspressoSteam position={[0, 0.08, 0]} boostRef={coffeeBoostRef} />
+            {hovered === "coffee" && <StudioTag text="SIP KAPENG BARAKO" position={[0, 0.34, 0]} />}
+          </group>
+
+          {/* Minimalist Architectural Desk Chair */}
+          <group position={[0, 0, 0.88]}>
+            <mesh castShadow position={[0, 0.48, 0]}>
+              <boxGeometry args={[0.56, 0.07, 0.52]} />
+              <meshStandardMaterial color={steelTone} roughness={0.7} />
+            </mesh>
+            <mesh castShadow position={[0, 0.86, 0.23]}>
+              <boxGeometry args={[0.54, 0.62, 0.06]} />
+              <meshStandardMaterial color={steelTone} roughness={0.7} />
+            </mesh>
+            <mesh position={[0, 0.24, 0]}>
+              <cylinderGeometry args={[0.032, 0.032, 0.44, 10]} />
+              <meshStandardMaterial color={steelTone} metalness={0.5} />
+            </mesh>
+            <mesh position={[0, 0.04, 0]}>
+              <boxGeometry args={[0.56, 0.035, 0.06]} />
+              <meshStandardMaterial color={steelTone} metalness={0.5} />
+            </mesh>
+            <mesh position={[0, 0.04, 0]}>
+              <boxGeometry args={[0.06, 0.035, 0.56]} />
+              <meshStandardMaterial color={steelTone} metalness={0.5} />
+            </mesh>
+          </group>
+        </group>
+
+        {/* ═══ RIGHT-BACK ARCHITECTURAL GALLERY WALL & PROJECT PEDESTAL (3 FLAGSHIP STATIONS) ═══ */}
+        <group position={[1.72, 0, -1.78]}>
+          {/* Long Low Architectural Gallery Credenza / Plinth */}
+          <mesh castShadow receiveShadow position={[0, 0.42, 0.08]}>
+            <boxGeometry args={[2.35, 0.84, 0.62]} />
+            <meshStandardMaterial color={nightMode ? "#21211D" : "#FBF9F4"} roughness={0.6} />
+          </mesh>
+          <mesh position={[0, 0.845, 0.08]}>
+            <boxGeometry args={[2.37, 0.02, 0.64]} />
+            <meshStandardMaterial color={steelTone} roughness={0.4} />
           </mesh>
 
-          {/* Clickable Discord Sticker */}
-          <mesh
-            position={[0.62, 0.16, 0.068]}
-            rotation={[0, 0, 0.07]}
-            onPointerOver={() => {
-              setHoveredItem("discord-pin");
-              document.body.style.cursor = "pointer";
+          {/* STATION 01: SENN Framed Poster + Miniature Steel Garment Rail */}
+          <group
+            position={[-0.78, 0, 0]}
+            onPointerOver={(e) => {
+              e.stopPropagation();
+              setHovered("gallery-senn");
             }}
-            onPointerOut={() => {
-              setHoveredItem(null);
-              document.body.style.cursor = "auto";
-            }}
+            onPointerOut={() => setHovered(null)}
             onClick={(e) => {
               e.stopPropagation();
-              soundEngine.playPop(660);
-              onDiscoverProp("corkboard");
-              window.open(CONTACT_INFO.discord, "_blank", "noopener,noreferrer");
+              openProjectOrJump("senn-ecommerce", "SENN — Fall '26 Marketplace");
             }}
           >
-            <planeGeometry args={[0.33, 0.33]} />
-            <meshStandardMaterial map={discordTex} roughness={0.4} />
-            {hoveredItem === "discord-pin" && (
-              <Html position={[0, 0.24, 0.05]} center distanceFactor={6}>
-                <div className="pointer-events-none whitespace-nowrap rounded-full bg-[#5865F2] px-2.5 py-0.5 text-[10px] font-bold text-white">
-                  Discord ↗
-                </div>
-              </Html>
+            {/* Wall Frame */}
+            <mesh castShadow position={[0, 1.92, -0.37]}>
+              <boxGeometry args={[0.66, 0.82, 0.04]} />
+              <meshStandardMaterial
+                color={hovered === "gallery-senn" ? goldTone : steelTone}
+                roughness={0.4}
+              />
+            </mesh>
+            <mesh position={[0, 1.92, -0.348]}>
+              <planeGeometry args={[0.58, 0.74]} />
+              <meshStandardMaterial map={posterSenn} roughness={0.45} />
+            </mesh>
+            {/* Miniature Architectural Garment Rail on Plinth */}
+            <group position={[0, 0.86, 0.08]}>
+              <mesh position={[-0.18, 0.24, 0]}>
+                <boxGeometry args={[0.02, 0.48, 0.02]} />
+                <meshStandardMaterial color={steelTone} />
+              </mesh>
+              <mesh position={[0.18, 0.24, 0]}>
+                <boxGeometry args={[0.02, 0.48, 0.02]} />
+                <meshStandardMaterial color={steelTone} />
+              </mesh>
+              <mesh position={[0, 0.48, 0]}>
+                <boxGeometry args={[0.38, 0.02, 0.02]} />
+                <meshStandardMaterial color={goldTone} />
+              </mesh>
+              {/* 2 Stylized Coats on Rail */}
+              <mesh castShadow position={[-0.07, 0.28, 0]}>
+                <boxGeometry args={[0.1, 0.3, 0.05]} />
+                <meshStandardMaterial color="#C8B296" roughness={0.8} />
+              </mesh>
+              <mesh castShadow position={[0.07, 0.26, 0]}>
+                <boxGeometry args={[0.1, 0.34, 0.05]} />
+                <meshStandardMaterial color="#2A2A26" roughness={0.8} />
+              </mesh>
+            </group>
+            {hovered === "gallery-senn" && (
+              <StudioTag text="01 · SENN MARKETPLACE" position={[0, 2.52, -0.25]} />
             )}
-          </mesh>
+          </group>
+
+          {/* STATION 02: SUKAT Forest Green Poster + Miniature Rice Sack & Brass Counter Scale */}
+          <group
+            position={[0, 0, 0]}
+            onPointerOver={(e) => {
+              e.stopPropagation();
+              setHovered("gallery-sukat");
+            }}
+            onPointerOut={() => setHovered(null)}
+            onClick={(e) => {
+              e.stopPropagation();
+              openProjectOrJump("sukat-pos", "SUKAT — Mini-Grocery & Rice Trading OS");
+            }}
+          >
+            {/* Wall Frame */}
+            <mesh castShadow position={[0, 1.92, -0.37]}>
+              <boxGeometry args={[0.66, 0.82, 0.04]} />
+              <meshStandardMaterial
+                color={hovered === "gallery-sukat" ? goldTone : "#14452F"}
+                roughness={0.4}
+              />
+            </mesh>
+            <mesh position={[0, 1.92, -0.348]}>
+              <planeGeometry args={[0.58, 0.74]} />
+              <meshStandardMaterial map={posterSukat} roughness={0.45} />
+            </mesh>
+            {/* Miniature Stylized 50kg Rice Sack & Brass Scale */}
+            <group position={[0, 0.86, 0.08]}>
+              {/* Rice Sack */}
+              <mesh castShadow position={[-0.12, 0.16, 0]}>
+                <boxGeometry args={[0.22, 0.32, 0.16]} />
+                <meshStandardMaterial color="#EFE7D6" roughness={0.9} />
+              </mesh>
+              <mesh position={[-0.12, 0.17, 0.082]}>
+                <boxGeometry args={[0.16, 0.07, 0.006]} />
+                <meshStandardMaterial color="#14452F" />
+              </mesh>
+              {/* Counter Scale */}
+              <mesh castShadow position={[0.15, 0.08, 0]}>
+                <boxGeometry args={[0.16, 0.16, 0.16]} />
+                <meshStandardMaterial color="#14452F" roughness={0.4} />
+              </mesh>
+              <mesh position={[0.15, 0.19, 0]}>
+                <boxGeometry args={[0.2, 0.025, 0.18]} />
+                <meshStandardMaterial color={goldTone} metalness={0.4} roughness={0.35} />
+              </mesh>
+            </group>
+            {hovered === "gallery-sukat" && (
+              <StudioTag text="02 · SUKAT POS & RICE OS" position={[0, 2.52, -0.25]} />
+            )}
+          </group>
+
+          {/* STATION 03: Attendance Desk QR Poster + Angled 3D Tablet Stand */}
+          <group
+            position={[0.78, 0, 0]}
+            onPointerOver={(e) => {
+              e.stopPropagation();
+              setHovered("gallery-qr");
+            }}
+            onPointerOut={() => setHovered(null)}
+            onClick={(e) => {
+              e.stopPropagation();
+              openProjectOrJump("attendance-desk", "Attendance Desk — Encrypted QR PWA");
+            }}
+          >
+            {/* Wall Frame */}
+            <mesh castShadow position={[0, 1.92, -0.37]}>
+              <boxGeometry args={[0.66, 0.82, 0.04]} />
+              <meshStandardMaterial
+                color={hovered === "gallery-qr" ? goldTone : steelTone}
+                roughness={0.4}
+              />
+            </mesh>
+            <mesh position={[0, 1.92, -0.348]}>
+              <planeGeometry args={[0.58, 0.74]} />
+              <meshStandardMaterial map={posterQr} roughness={0.45} />
+            </mesh>
+            {/* Tilted 3D QR Tablet Stand */}
+            <group position={[0, 0.86, 0.08]}>
+              <mesh position={[0, 0.02, 0]}>
+                <boxGeometry args={[0.22, 0.03, 0.16]} />
+                <meshStandardMaterial color={steelTone} />
+              </mesh>
+              <mesh castShadow position={[0, 0.18, 0]} rotation={[-0.25, 0, 0]}>
+                <boxGeometry args={[0.3, 0.24, 0.025]} />
+                <meshStandardMaterial color={steelTone} />
+              </mesh>
+              <mesh position={[0, 0.18, 0.015]} rotation={[-0.25, 0, 0]}>
+                <planeGeometry args={[0.25, 0.19]} />
+                <meshStandardMaterial map={posterQr} />
+              </mesh>
+            </group>
+            {hovered === "gallery-qr" && (
+              <StudioTag text="03 · ATTENDANCE DESK PWA" position={[0, 2.52, -0.25]} />
+            )}
+          </group>
         </group>
 
-        {/* ── Framed Sky Painting on Right Wall ── */}
-        <group position={[3.18, 1.75, 0.28]} rotation={[0, -Math.PI / 2, 0]}>
-          <RoundedBox castShadow args={[0.96, 0.74, 0.08]} radius={0.06}>
-            <meshStandardMaterial color="#8FB4E6" roughness={0.44} />
-          </RoundedBox>
-          <mesh position={[0, 0, 0.044]}>
-            <planeGeometry args={[0.78, 0.56]} />
-            <meshStandardMaterial color="#D4E6FA" roughness={0.7} />
+        {/* ═══ LEFT-BACK ARCHITECTURAL PINBOARD / GUESTBOOK ═══ */}
+        <group
+          position={[-2.15, 1.88, -2.14]}
+          onPointerOver={(e) => {
+            e.stopPropagation();
+            setHovered("corkboard");
+          }}
+          onPointerOut={() => setHovered(null)}
+          onClick={(e) => {
+            e.stopPropagation();
+            soundEngine.playPop(560);
+            onDiscoverProp("corkboard");
+            onOpenGuestbook();
+          }}
+        >
+          {/* Steel Frame */}
+          <mesh castShadow>
+            <boxGeometry args={[0.96, 0.82, 0.04]} />
+            <meshStandardMaterial
+              color={hovered === "corkboard" ? goldTone : steelTone}
+              roughness={0.4}
+            />
           </mesh>
-          <mesh position={[0.18, 0.12, 0.048]}>
-            <circleGeometry args={[0.082, 16]} />
-            <meshStandardMaterial color="#F8C64B" roughness={0.4} />
+          {/* Linen Pinboard Surface */}
+          <mesh position={[0, 0, 0.022]}>
+            <planeGeometry args={[0.88, 0.74]} />
+            <meshStandardMaterial color={nightMode ? "#2E2B24" : "#DFD7C4"} roughness={0.95} />
           </mesh>
-          <mesh position={[-0.12, -0.1, 0.049]} rotation={[0, 0, Math.PI / 4]}>
-            <planeGeometry args={[0.32, 0.32]} />
-            <meshStandardMaterial color="#F7F4ED" roughness={0.75} />
+          {/* Live Visitor Sticky Note */}
+          <mesh position={[-0.14, 0.04, 0.028]} rotation={[0, 0, -0.04]}>
+            <planeGeometry args={[0.42, 0.42]} />
+            <meshStandardMaterial map={guestNoteTex} roughness={0.6} />
           </mesh>
-          <mesh position={[0.14, -0.13, 0.05]} rotation={[0, 0, Math.PI / 4]}>
-            <planeGeometry args={[0.25, 0.25]} />
-            <meshStandardMaterial color="#EDF2FA" roughness={0.75} />
+          {/* Secondary Slate Blueprint Card */}
+          <mesh position={[0.24, -0.1, 0.028]} rotation={[0, 0, 0.05]}>
+            <planeGeometry args={[0.26, 0.34]} />
+            <meshStandardMaterial color="#5A7A9A" roughness={0.6} />
           </mesh>
+          {hovered === "corkboard" && (
+            <StudioTag text="PIN A GUESTBOOK NOTE" position={[0, 0.54, 0]} />
+          )}
         </group>
 
-        {/* ── Lush Monstera Plant in Ceramic Pot (Bottom Right) ── */}
-        <group position={[2.22, 0, 0.88]}>
+        {/* Minimalist Architectural Potted Plant (Left Corner) */}
+        <group position={[-2.28, 0, -1.62]}>
           <mesh castShadow position={[0, 0.24, 0]}>
-            <cylinderGeometry args={[0.33, 0.26, 0.48, 22]} />
-            <meshStandardMaterial color="#EFE5D5" roughness={0.54} />
+            <boxGeometry args={[0.42, 0.48, 0.42]} />
+            <meshStandardMaterial color={steelTone} roughness={0.7} />
           </mesh>
-          <mesh castShadow position={[0, 0.11, 0]}>
-            <cylinderGeometry args={[0.3, 0.26, 0.22, 22]} />
-            <meshStandardMaterial color="#C89E76" roughness={0.68} />
+          <mesh castShadow position={[0, 0.62, 0]}>
+            <boxGeometry args={[0.16, 0.36, 0.16]} />
+            <meshStandardMaterial color="#14452F" roughness={0.75} />
           </mesh>
-          <Float speed={1.5} rotationIntensity={0.08} floatIntensity={0.06}>
-            {[
-              { pos: [-0.14, 0.84, 0.08], rot: [0.25, 0.5, 0.35], s: 1.08 },
-              { pos: [0.16, 0.94, -0.05], rot: [-0.2, -0.4, -0.3], s: 1.18 },
-              { pos: [0.02, 0.72, 0.24], rot: [0.55, 0.1, 0.08], s: 0.96 },
-              { pos: [-0.25, 0.64, -0.1], rot: [-0.15, 0.8, 0.45], s: 0.92 },
-              { pos: [0.25, 0.68, 0.16], rot: [0.35, -0.7, -0.45], s: 0.94 },
-            ].map((leaf, i) => (
-              <group
-                key={i}
-                position={leaf.pos as [number, number, number]}
-                rotation={leaf.rot as [number, number, number]}
-                scale={leaf.s}
-              >
-                <mesh castShadow position={[0, -0.22, 0]}>
-                  <cylinderGeometry args={[0.015, 0.02, 0.42, 8]} />
-                  <meshStandardMaterial color="#4D8E52" roughness={0.6} />
-                </mesh>
-                <mesh castShadow scale={[1.02, 1.28, 0.18]}>
-                  <sphereGeometry args={[0.21, 16, 16]} />
-                  <meshStandardMaterial
-                    color={i % 2 === 0 ? "#66B46C" : "#55A05B"}
-                    roughness={0.5}
-                  />
-                </mesh>
-              </group>
-            ))}
-          </Float>
+          <mesh castShadow position={[-0.1, 0.78, 0.05]} rotation={[0.15, 0, 0.22]}>
+            <boxGeometry args={[0.11, 0.44, 0.06]} />
+            <meshStandardMaterial color="#1E6042" roughness={0.75} />
+          </mesh>
+          <mesh castShadow position={[0.1, 0.74, -0.05]} rotation={[-0.15, 0, -0.2]}>
+            <boxGeometry args={[0.11, 0.4, 0.06]} />
+            <meshStandardMaterial color="#277955" roughness={0.75} />
+          </mesh>
         </group>
-
-        <ContactShadows
-          position={[0.45, 0.012, 0.2]}
-          opacity={nightMode ? 0.56 : 0.34}
-          scale={8.5}
-          blur={2.0}
-          far={4}
-          color={nightMode ? "#060912" : "#8F6D45"}
-        />
       </group>
+
+      <ContactShadows
+        position={[0.25, 0.01, 0.25]}
+        opacity={nightMode ? 0.5 : 0.32}
+        scale={9}
+        blur={1.8}
+        far={3.5}
+        resolution={256}
+      />
 
       <OrbitControls
         ref={controlsRef}
-        target={[0.35, 1.12, -0.06]}
         enablePan={false}
-        enableZoom={false}
-        minPolarAngle={Math.PI / 4.2}
-        maxPolarAngle={Math.PI / 2.25}
-        minAzimuthAngle={-0.95}
-        maxAzimuthAngle={0.18}
+        enableDamping
         dampingFactor={0.07}
+        minDistance={2.8}
+        maxDistance={9.5}
+        minPolarAngle={0.45}
+        maxPolarAngle={Math.PI / 2.15}
+        minAzimuthAngle={-Math.PI / 2.2}
+        maxAzimuthAngle={Math.PI / 6}
       />
     </>
   );
@@ -1689,21 +1239,30 @@ function ClayStudioScene({
 
 export function DeskStudio3D(props: DeskStudio3DProps) {
   return (
-    <div className="studio-canvas-blend relative h-[520px] w-full max-w-full select-none overflow-hidden rounded-[2.5rem] sm:h-[580px] lg:h-[640px] xl:h-[710px]">
+    <div className="relative h-[430px] w-full overflow-hidden border border-[var(--studio-border)] bg-[var(--studio-bg-soft)] sm:h-[520px] lg:h-[600px] xl:h-[640px]">
+      {/* Architectural Coordinate Corner HUD */}
+      <div className="pointer-events-none absolute top-3 left-3 z-10 flex items-center gap-2 border border-[var(--studio-border)] bg-[var(--studio-surface)]/92 px-2.5 py-1 font-mono-code text-[10px] font-bold tracking-[0.14em] uppercase">
+        <span className="inline-block h-2 w-2 bg-[#F0DA63]" />
+        <span>ATELIER // 3D INTERACTIVE</span>
+      </div>
+
+      <div className="pointer-events-none absolute top-3 right-3 z-10 border border-[var(--studio-border)] bg-[#161614] px-2.5 py-1 font-mono-code text-[10px] font-bold tracking-[0.14em] text-[#F0DA63] uppercase">
+        DISCOVERED {props.discoveredCount}/{props.totalSecrets}
+      </div>
+
       <Canvas
         shadows
-        dpr={[1, 2]}
-        camera={{ position: [-4.25, 3.05, 6.05], fov: 31 }}
-        gl={{ antialias: true, alpha: true }}
+        dpr={[1, 1.5]}
+        camera={{ position: CAMERA_PRESETS.studio.pos, fov: 36, near: 0.1, far: 45 }}
+        gl={{ antialias: true, powerPreference: "high-performance" }}
+        className="studio-canvas-blend h-full w-full"
       >
-        <ClayStudioScene {...props} />
+        <ArchitecturalAtelierScene {...props} />
       </Canvas>
 
-      {/* Studio Discovery Counter Badge (Top-Right) */}
-      <div className="pointer-events-none absolute top-5 right-6 flex items-center gap-2">
-        <span className="clay-surface flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-extrabold text-[var(--studio-ink)]">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-[#F58216]" />
-          {props.discoveredCount}/{props.totalSecrets} Studio Props Found
+      <div className="pointer-events-none absolute right-3 bottom-3 left-3 z-10 flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono-code font-bold uppercase tracking-wider">
+        <span className="border border-[var(--studio-border)] bg-[var(--studio-surface)]/90 px-2.5 py-1 text-[var(--studio-muted)]">
+          Drag to orbit · Scroll to zoom · Click gallery props to open builds
         </span>
       </div>
     </div>
