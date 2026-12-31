@@ -37,8 +37,8 @@ const CAMERA_PRESETS: Record<
     target: [-0.4, 1.18, -0.55],
   },
   gallery: {
-    pos: [0.55, 1.95, 2.65],
-    target: [1.35, 1.48, -1.75],
+    pos: [0.65, 2.0, 3.05],
+    target: [1.55, 1.48, -1.75],
   },
   corkboard: {
     pos: [-2.2, 2.1, 1.65],
@@ -177,9 +177,10 @@ function useCodeMonitorTexture() {
       [["    ", "#F2EFE9"], ['"SENN Marketplace"', "#F0DA63"], [",", "#F2EFE9"]],
       [["    ", "#F2EFE9"], ['"SUKAT Rice & POS"', "#6EE7B7"], [",", "#F2EFE9"]],
       [["    ", "#F2EFE9"], ['"Attendance Desk"', "#8AB0D3"], [",", "#F2EFE9"]],
+      [["    ", "#F2EFE9"], ['"ProgRPG 16-Bit OS"', "#E8B954"], [",", "#F2EFE9"]],
       [["  ],", "#F2EFE9"]],
       [["  offlineFirst: ", "#A6A197"], ["true", "#6EE7B7"], [",", "#F2EFE9"]],
-      [["  tests: ", "#A6A197"], ['"226+ passing"', "#F0DA63"], [",", "#F2EFE9"]],
+      [["  tests: ", "#A6A197"], ['"479+ passing"', "#F0DA63"], [",", "#F2EFE9"]],
       [["};", "#F2EFE9"]],
       [["", "#F2EFE9"]],
       [["// Click monitor to", "#6E6C64"]],
@@ -206,7 +207,7 @@ function useCodeMonitorTexture() {
   }, []);
 }
 
-function useGalleryPosterTexture(kind: "senn" | "sukat" | "qr") {
+function useGalleryPosterTexture(kind: "senn" | "sukat" | "qr" | "progrpg") {
   return useMemo(() => {
     const canvas = document.createElement("canvas");
     canvas.width = 256;
@@ -246,7 +247,7 @@ function useGalleryPosterTexture(kind: "senn" | "sukat" | "qr") {
       ctx.fillText("OFFLINE INDEXEDDB", 26, 214);
       ctx.fillStyle = "#F0DA63";
       ctx.fillText("02 · CLICK TO OPEN →", 26, 284);
-    } else {
+    } else if (kind === "qr") {
       ctx.fillStyle = "#FBF9F4";
       ctx.fillRect(0, 0, 256, 320);
       ctx.fillStyle = "#161614";
@@ -279,6 +280,51 @@ function useGalleryPosterTexture(kind: "senn" | "sukat" | "qr") {
       ctx.fillStyle = "#5A7A9A";
       ctx.font = "700 11px monospace";
       ctx.fillText("03 · AES-GCM-256 PWA", 36, 286);
+    } else {
+      // ProgRPG 16-Bit Midnight-Gold Quest Poster
+      ctx.fillStyle = "#161326";
+      ctx.fillRect(0, 0, 256, 320);
+      ctx.strokeStyle = "#D8A24A";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(12, 12, 232, 296);
+
+      // Top carved mahogany header plaque
+      ctx.fillStyle = "#4A2D18";
+      ctx.fillRect(24, 24, 208, 62);
+      ctx.strokeStyle = "#F0DA63";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(24, 24, 208, 62);
+      ctx.fillStyle = "#F0DA63";
+      ctx.font = "800 28px sans-serif";
+      ctx.fillText("PROGRPG", 46, 62);
+      ctx.font = "700 10px monospace";
+      ctx.fillText("16-BIT QUEST & HABIT OS", 42, 78);
+
+      // Pixel segmented HP / XP bars
+      for (let i = 0; i < 8; i++) {
+        ctx.fillStyle = i < 6 ? "#38C172" : "#292344";
+        ctx.fillRect(28 + i * 25, 112, 20, 14);
+        ctx.fillStyle = i < 5 ? "#4DA8FF" : "#292344";
+        ctx.fillRect(28 + i * 25, 136, 20, 14);
+      }
+
+      // 4 Realm Theme swatches
+      const realms = ["#2B235A", "#E5C794", "#21925C", "#C74B1E"];
+      realms.forEach((hex, idx) => {
+        ctx.fillStyle = hex;
+        ctx.fillRect(28 + idx * 52, 174, 42, 26);
+        ctx.strokeStyle = "#F0DA63";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(28 + idx * 52, 174, 42, 26);
+      });
+
+      ctx.fillStyle = "#F8F3E6";
+      ctx.font = "700 12px monospace";
+      ctx.fillText("4 REALMS · BOSS TIMER", 32, 232);
+      ctx.fillStyle = "#FF6B6B";
+      ctx.fillText("FLUTTER · SQLITE · APK", 30, 254);
+      ctx.fillStyle = "#F0DA63";
+      ctx.fillText("04 · CLICK TO OPEN →", 36, 286);
     }
 
     const tex = new THREE.CanvasTexture(canvas);
@@ -489,6 +535,7 @@ function ArchitecturalAtelierScene({
   const posterSenn = useGalleryPosterTexture("senn");
   const posterSukat = useGalleryPosterTexture("sukat");
   const posterQr = useGalleryPosterTexture("qr");
+  const posterProgRpg = useGalleryPosterTexture("progrpg");
   const guestNoteTex = useGuestbookNoteTexture(latestNote);
 
   useEffect(() => {
@@ -985,21 +1032,21 @@ function ArchitecturalAtelierScene({
           </group>
         </group>
 
-        {/* ═══ RIGHT-BACK ARCHITECTURAL GALLERY WALL & PROJECT PEDESTAL (3 FLAGSHIP STATIONS) ═══ */}
-        <group position={[1.72, 0, -1.78]}>
+        {/* ═══ RIGHT-BACK ARCHITECTURAL GALLERY WALL & PROJECT PEDESTAL (4 FLAGSHIP STATIONS) ═══ */}
+        <group position={[1.55, 0, -1.78]}>
           {/* Long Low Architectural Gallery Credenza / Plinth */}
           <mesh castShadow receiveShadow position={[0, 0.42, 0.08]}>
-            <boxGeometry args={[2.35, 0.84, 0.62]} />
+            <boxGeometry args={[2.86, 0.84, 0.62]} />
             <meshStandardMaterial color={nightMode ? "#21211D" : "#FBF9F4"} roughness={0.6} />
           </mesh>
           <mesh position={[0, 0.845, 0.08]}>
-            <boxGeometry args={[2.37, 0.02, 0.64]} />
+            <boxGeometry args={[2.88, 0.02, 0.64]} />
             <meshStandardMaterial color={steelTone} roughness={0.4} />
           </mesh>
 
           {/* STATION 01: SENN Framed Poster + Miniature Steel Garment Rail */}
           <group
-            position={[-0.78, 0, 0]}
+            position={[-1.02, 0, 0]}
             onPointerOver={(e) => {
               e.stopPropagation();
               setHovered("gallery-senn");
@@ -1012,14 +1059,14 @@ function ArchitecturalAtelierScene({
           >
             {/* Wall Frame */}
             <mesh castShadow position={[0, 1.92, -0.37]}>
-              <boxGeometry args={[0.66, 0.82, 0.04]} />
+              <boxGeometry args={[0.6, 0.78, 0.04]} />
               <meshStandardMaterial
                 color={hovered === "gallery-senn" ? goldTone : steelTone}
                 roughness={0.4}
               />
             </mesh>
             <mesh position={[0, 1.92, -0.348]}>
-              <planeGeometry args={[0.58, 0.74]} />
+              <planeGeometry args={[0.53, 0.7]} />
               <meshStandardMaterial map={posterSenn} roughness={0.45} />
             </mesh>
             {/* Miniature Architectural Garment Rail on Plinth */}
@@ -1053,7 +1100,7 @@ function ArchitecturalAtelierScene({
 
           {/* STATION 02: SUKAT Forest Green Poster + Miniature Rice Sack & Brass Counter Scale */}
           <group
-            position={[0, 0, 0]}
+            position={[-0.34, 0, 0]}
             onPointerOver={(e) => {
               e.stopPropagation();
               setHovered("gallery-sukat");
@@ -1066,14 +1113,14 @@ function ArchitecturalAtelierScene({
           >
             {/* Wall Frame */}
             <mesh castShadow position={[0, 1.92, -0.37]}>
-              <boxGeometry args={[0.66, 0.82, 0.04]} />
+              <boxGeometry args={[0.6, 0.78, 0.04]} />
               <meshStandardMaterial
                 color={hovered === "gallery-sukat" ? goldTone : "#14452F"}
                 roughness={0.4}
               />
             </mesh>
             <mesh position={[0, 1.92, -0.348]}>
-              <planeGeometry args={[0.58, 0.74]} />
+              <planeGeometry args={[0.53, 0.7]} />
               <meshStandardMaterial map={posterSukat} roughness={0.45} />
             </mesh>
             {/* Miniature Stylized 50kg Rice Sack & Brass Scale */}
@@ -1104,7 +1151,7 @@ function ArchitecturalAtelierScene({
 
           {/* STATION 03: Attendance Desk QR Poster + Angled 3D Tablet Stand */}
           <group
-            position={[0.78, 0, 0]}
+            position={[0.34, 0, 0]}
             onPointerOver={(e) => {
               e.stopPropagation();
               setHovered("gallery-qr");
@@ -1117,14 +1164,14 @@ function ArchitecturalAtelierScene({
           >
             {/* Wall Frame */}
             <mesh castShadow position={[0, 1.92, -0.37]}>
-              <boxGeometry args={[0.66, 0.82, 0.04]} />
+              <boxGeometry args={[0.6, 0.78, 0.04]} />
               <meshStandardMaterial
                 color={hovered === "gallery-qr" ? goldTone : steelTone}
                 roughness={0.4}
               />
             </mesh>
             <mesh position={[0, 1.92, -0.348]}>
-              <planeGeometry args={[0.58, 0.74]} />
+              <planeGeometry args={[0.53, 0.7]} />
               <meshStandardMaterial map={posterQr} roughness={0.45} />
             </mesh>
             {/* Tilted 3D QR Tablet Stand */}
@@ -1144,6 +1191,82 @@ function ArchitecturalAtelierScene({
             </group>
             {hovered === "gallery-qr" && (
               <StudioTag text="03 · ATTENDANCE DESK PWA" position={[0, 2.52, -0.25]} />
+            )}
+          </group>
+
+          {/* STATION 04: ProgRPG 16-Bit Midnight-Gold Poster + Miniature Android RPG Handheld & Pixel Sword Trophy */}
+          <group
+            position={[1.02, 0, 0]}
+            onPointerOver={(e) => {
+              e.stopPropagation();
+              setHovered("gallery-progrpg");
+            }}
+            onPointerOut={() => setHovered(null)}
+            onClick={(e) => {
+              e.stopPropagation();
+              openProjectOrJump("progrpg", "ProgRPG — 16-Bit Quest & Habit OS");
+            }}
+          >
+            {/* Ornate Midnight-Gold Wall Frame */}
+            <mesh castShadow position={[0, 1.92, -0.37]}>
+              <boxGeometry args={[0.6, 0.78, 0.04]} />
+              <meshStandardMaterial
+                color={hovered === "gallery-progrpg" ? goldTone : "#2B235A"}
+                roughness={0.35}
+              />
+            </mesh>
+            <mesh position={[0, 1.92, -0.348]}>
+              <planeGeometry args={[0.53, 0.7]} />
+              <meshStandardMaterial
+                map={posterProgRpg}
+                emissiveMap={posterProgRpg}
+                emissive="#FFFFFF"
+                emissiveIntensity={nightMode ? 0.35 : 0.1}
+                roughness={0.4}
+              />
+            </mesh>
+            {/* Miniature Android Phone Dock + Pixel Sword/Shield Pedestal */}
+            <group position={[0, 0.86, 0.08]}>
+              {/* Carved Base Dock */}
+              <mesh castShadow position={[-0.08, 0.025, 0]}>
+                <boxGeometry args={[0.2, 0.05, 0.15]} />
+                <meshStandardMaterial color="#4A2D18" roughness={0.6} />
+              </mesh>
+              {/* Angled Android Handheld Phone Running ProgRPG */}
+              <mesh castShadow position={[-0.08, 0.2, 0]} rotation={[-0.22, 0, 0]}>
+                <boxGeometry args={[0.17, 0.32, 0.026]} />
+                <meshStandardMaterial color={steelTone} roughness={0.35} />
+              </mesh>
+              <mesh position={[-0.08, 0.2, 0.015]} rotation={[-0.22, 0, 0]}>
+                <planeGeometry args={[0.14, 0.27]} />
+                <meshStandardMaterial
+                  map={posterProgRpg}
+                  emissiveMap={posterProgRpg}
+                  emissive="#FFFFFF"
+                  emissiveIntensity={nightMode ? 0.55 : 0.18}
+                />
+              </mesh>
+              {/* Miniature Voxel RPG Shield + Golden Sword Prop */}
+              <mesh castShadow position={[0.13, 0.14, 0.02]} rotation={[0, -0.25, 0]}>
+                <boxGeometry args={[0.13, 0.18, 0.035]} />
+                <meshStandardMaterial color="#2B235A" roughness={0.45} />
+              </mesh>
+              <mesh position={[0.13, 0.14, 0.04]} rotation={[0, -0.25, 0]}>
+                <boxGeometry args={[0.04, 0.12, 0.01]} />
+                <meshStandardMaterial color={goldTone} metalness={0.5} roughness={0.3} />
+              </mesh>
+              {/* Upright Mini Pixel Blade */}
+              <mesh castShadow position={[0.13, 0.28, -0.02]} rotation={[0, 0, 0.12]}>
+                <boxGeometry args={[0.035, 0.22, 0.018]} />
+                <meshStandardMaterial color="#9ED8FF" metalness={0.6} roughness={0.25} />
+              </mesh>
+              <mesh position={[0.14, 0.18, -0.02]} rotation={[0, 0, 0.12]}>
+                <boxGeometry args={[0.11, 0.025, 0.028]} />
+                <meshStandardMaterial color={goldTone} metalness={0.5} roughness={0.3} />
+              </mesh>
+            </group>
+            {hovered === "gallery-progrpg" && (
+              <StudioTag text="04 · PROGRPG 16-BIT OS" position={[0, 2.52, -0.25]} />
             )}
           </group>
         </group>

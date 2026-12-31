@@ -70,6 +70,7 @@ const PROJECT_FILTERS = [
   "All",
   "Next.js",
   "React",
+  "Flutter",
   "TypeScript",
   "Full-Stack",
   "Offline-First",

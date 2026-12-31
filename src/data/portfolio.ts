@@ -161,6 +161,24 @@ export const PROJECTS: ProjectItem[] = [
     githubUrl: "https://github.com/Xeioz/ClassAttendance",
   },
   {
+    id: "progrpg",
+    title: "ProgRPG — 16-Bit Quest & Habit OS",
+    subtitle: "Offline-First Flutter Android RPG Tracker, Boss Focus Battles & Living Magic Calendar",
+    description:
+      "Handcrafted 16-bit RPG productivity and habit tracker built with Flutter, Dart, and local SQLite. Powered by a custom zero-distortion pixel-grid CustomPainter UI engine (PixelCanvas) featuring 4 harmonized Realm Themes (Midnight Guild, Parchment Light, Forest Shrine, Ember Forge), live Weekly Boss focus battles with boss ambushes, portrait & landscape focus timers with mode-specific pixel particle atmospheres, and a Guild Chronicle Quest Calendar with cracked overdue tombstones, red burning pixel flames, difficulty tiers, and runic seals.",
+    highlights: [
+      "Custom pixel-grid CustomPainter Craft UI Kit with 4 harmonized Realm Themes & batched GPU rendering",
+      "Weekly Boss Focus Timer (Focus, Busy, Open, Break + Landscape) with live Boss HP drain & Ambushes",
+      "Living Guild Chronicle Calendar (cracked tombstones, red pixel flames, difficulty tiers & runic seals) — 253/253 tests passing",
+    ],
+    tags: ["Flutter", "Dart", "Offline-First", "Mobile"],
+    accent: "#2B235A",
+    iconLabel: "04",
+    year: "2026",
+    liveUrl: "",
+    githubUrl: "https://github.com/Xeioz/ProgRPG",
+  },
+  {
     id: "clay-portfolio",
     title: "3D Architectural Studio Atelier",
     subtitle: "Interactive Three.js / React Three Fiber Portfolio Diorama",
@@ -168,12 +186,12 @@ export const PROJECTS: ProjectItem[] = [
       "This portfolio — an interactive WebGL architectural creative studio built with Vite, React 19, TypeScript, Framer Motion, and Three.js. Features clickable 3D gallery stations for every flagship project, smooth multi-angle camera presets, Obsidian Night Lamp lighting, Web Audio lo-fi synthesizer, live 3D corkboard guestbook, and Ctrl+K command palette.",
     highlights: [
       "Custom Three.js / R3F architectural room optimized for integrated GPUs & mobile browsers",
-      "Clickable 3D project stations (SENN, SUKAT, Attendance Desk) with smooth camera glides",
+      "Clickable 3D project stations (SENN, SUKAT, Attendance Desk, ProgRPG) with smooth camera glides",
       "Zero-dependency Web Audio API lo-fi engine, live 3D pinned guestbook notes & Ctrl+K palette",
     ],
     tags: ["React", "TypeScript", "Three.js", "Tailwind CSS"],
     accent: "#B59410",
-    iconLabel: "04",
+    iconLabel: "05",
     year: "2026",
     liveUrl: "https://xeioz.github.io/First-Repo/",
     githubUrl: "https://github.com/Xeioz/First-Repo",
@@ -197,9 +215,9 @@ export const TIMELINE: TimelineEntry[] = [
   },
   {
     year: "2024 – Present",
-    title: "Offline-First PWAs, Full-Stack Next.js & 3D Web",
+    title: "Offline-First PWAs, Flutter Mobile & 3D Web",
     description:
-      "Shipping production-architected apps — SENN, SUKAT, Attendance Desk, and this 3D Studio Atelier — with automated testing and a unified signature design system.",
+      "Shipping production-architected apps — SENN, SUKAT, Attendance Desk, ProgRPG (Flutter Android), and this 3D Studio Atelier — with automated testing and handcrafted design systems.",
     accent: "#161614",
   },
 ];
@@ -207,11 +225,11 @@ export const TIMELINE: TimelineEntry[] = [
 export const TECH_STACK_GROUPS = [
   {
     label: "Languages",
-    items: ["TypeScript", "JavaScript", "HTML5", "CSS3", "PHP", "SQL"],
+    items: ["TypeScript", "Dart", "JavaScript", "HTML5", "CSS3", "PHP", "SQL"],
   },
   {
-    label: "Frontend & 3D",
-    items: ["React 19", "Next.js 16", "Tailwind CSS", "Three.js / R3F", "Framer Motion"],
+    label: "Frontend, Mobile & 3D",
+    items: ["React 19", "Next.js 16", "Flutter", "Tailwind CSS", "Three.js / R3F", "Framer Motion"],
   },
   {
     label: "Backend & Offline",
@@ -219,7 +237,7 @@ export const TECH_STACK_GROUPS = [
   },
   {
     label: "Quality & Craft",
-    items: ["Vitest", "Playwright E2E", "Git & Actions", "Figma", "Vite"],
+    items: ["Vitest", "Playwright E2E", "Flutter Test", "Git & Actions", "Figma", "Vite"],
   },
 ];
 
