@@ -193,8 +193,8 @@ export const PROJECTS: ProjectItem[] = [
     accent: "#B59410",
     iconLabel: "05",
     year: "2026",
-    liveUrl: "https://xeioz.github.io/First-Repo/",
-    githubUrl: "https://github.com/Xeioz/First-Repo",
+    liveUrl: "https://xeioz.github.io/PofolioME/",
+    githubUrl: "https://github.com/Xeioz/PofolioME",
   },
 ];
 

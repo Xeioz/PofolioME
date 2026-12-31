@@ -32,10 +32,17 @@ const FALLBACK_STATS: GitHubStatsState = {
   ],
   recentRepos: [
     {
-      name: "First-Repo",
+      name: "PofolioME",
       language: "TypeScript",
       stars: 3,
-      url: "https://github.com/Xeioz/First-Repo",
+      url: "https://github.com/Xeioz/PofolioME",
+      updatedAt: "Active",
+    },
+    {
+      name: "ProgRPG",
+      language: "Dart",
+      stars: 2,
+      url: "https://github.com/Xeioz/ProgRPG",
       updatedAt: "Active",
     },
     {
@@ -58,6 +65,7 @@ const FALLBACK_STATS: GitHubStatsState = {
 
 const LANG_COLORS: Record<string, string> = {
   TypeScript: "#3178C6",
+  Dart: "#0175C2",
   JavaScript: "#F7DF1E",
   HTML: "#E34F26",
   CSS: "#2965F1",
